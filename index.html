@@ -68,6 +68,7 @@ nav.tabs button{flex:1;padding:.45rem .1rem;font-size:.82rem;line-height:1.3;col
 .grid4{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.grid4 button{background:var(--pan);border-radius:4px;padding:.8rem .9rem;text-align:start;box-shadow:inset 0 0 0 1.5px var(--line)}.grid4 b{display:block}.grid4 small{display:block;color:var(--dim);line-height:1.4}
 .ready li{display:flex;gap:.7rem;padding:.5rem 0;border-top:1px solid var(--line)}.ready li::before{content:"○";font-weight:800;color:var(--dim)}.ready li.y::before{content:"✓";color:var(--gd)}.ready li span:first-child{flex:1}
 .pts label{display:flex;gap:.75rem;align-items:flex-start;padding:.7rem 0;border-top:1px solid var(--line);cursor:pointer}.pts input{flex:none;width:1.5rem;height:1.5rem;margin-top:.15rem;accent-color:var(--amb)}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem}.three .btn{padding-inline:.3rem}.hero{border:2px solid var(--amb);border-radius:4px;padding:1rem;margin-top:1.25rem}.crit{color:var(--bd);font-weight:700;font-size:.85rem}
 .cmp caption{text-align:start}.cmp{width:100%;border-collapse:collapse;margin-top:1rem;font-size:.95rem}.cmp td{padding:.55rem .5rem;border-top:1px solid var(--line);vertical-align:top}.cmp td:last-child{font-weight:700;width:42%}.cmp tr.me td{background:var(--pan)}
 .calls{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}.calls a{background:var(--pan);text-align:center;padding:.6rem .2rem;font-size:.85rem}.calls b{display:block;font-size:1.4rem;color:var(--ambt)}
 .chip .ar{font-size:.85rem;line-height:1.3}.chip:has(.ar){border-radius:12px;display:flex;gap:.5rem;align-items:center;text-align:start;line-height:1.35}.chip[aria-pressed=true] .ar{color:inherit}.q .ar{font-size:1.1rem}
@@ -639,7 +640,7 @@ const DB = new Map(QUESTIONS_DB.map(q => [String(q.id), q]));
 const ar = s => s ? `<span class="ar">${esc(s)}</span>` : "";
 const heb = (s, c = "") => `<span lang="he" class="${c}">${s}</span>`;
 
-const fresh = () => ({ xp: 0, streak: 0, best: 0, vault: {}, seen: {}, scen: {}, traps: {}, tr: true, timer: true, theme: "dark", exam: EXAM, log: {}, day: null, mocks: [], press: 0, oral: {} });
+const fresh = () => ({ xp: 0, streak: 0, best: 0, vault: {}, seen: {}, scen: {}, traps: {}, tr: true, timer: true, theme: "dark", exam: EXAM, log: {}, day: null, mocks: [], press: 0, oral: {}, finals: [] });
 let S = fresh();
 /* تنظيف التقدم المحفوظ أو المستورد من ملف: أنواع معروفة فقط، ولا نص يصل إلى الصفحة */
 function clean(o) {
@@ -656,6 +657,7 @@ function clean(o) {
   for (const [k, v] of Object.entries(obj(o.oral))) if (/^\w+$/.test(k)) f.oral[k] = Math.min(1, num(v));
   if (o.day && typeof o.day === "object") { f.day = {}; for (const k of ["k", "tn", "tr", "n", "r", "x"]) f.day[k] = num(o.day[k]); }
   if (Array.isArray(o.mocks)) f.mocks = o.mocks.filter(Array.isArray).slice(-10).map(m => [num(m[0]), num(m[1]), num(m[2])]);
+  if (Array.isArray(o.finals)) f.finals = o.finals.filter(Array.isArray).slice(-10).map(m => [0, 1, 2, 3].map(i => num(m[i])));
   return f;
 }
 try { S = clean(JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
@@ -889,20 +891,83 @@ function vOral() {
   <button class="btn big mt-4" data-act="oralgo" data-v="0">${d === ORAL.length ? "أعد كل الأسئلة" : "ابدأ من الأول"}</button><button class="btn ghost mt-3" data-act="norec">10 أسئلة من البنك دون خيارات</button><button class="btn ghost mt-3" data-act="plan">العودة إلى خطتي</button>`;
 }
 
+/* ═══ 🎓 محاكاة الامتحان النهائي: شفهي، ثم عملي لمن ينجح ═══
+   محطات العملي مرتّبة حسب ورقة التقييم في إجراء وزارة العمل (ORAL_SRC.exam)، والنقاط من البرنامج الرسمي ومن أسئلة البنك.
+   العنصر الثالث 1 = نقطة سلامة: نسيانها يُسقط المحاكاة. */
+const STATIONS = [
+ {q:["הגעת לבחינה. איזה ציוד יש לך?","وصلت إلى الامتحان. أي معدات معك؟"],p:[["רתמת בטיחות","حزام أمان",1],["קסדה, נעלי בטיחות ובגדי עבודה","خوذة وحذاء أمان وملابس عمل",1],["תעודת זהות","بطاقة هوية"]]},
+ {q:["מה אתה בודק לפני הפעלת העגורן?","ماذا تفحص قبل تشغيل الرافعة؟"],p:[["תסקיר בתוקף","تقرير فحص ساري",1],["פנקס העגורן, וכל הליקויים תוקנו","سجل الرافعة، وكل العيوب أُصلحت",1],["אמצעי הגנה מנפילה","وسائل الحماية من السقوط"],["בלמים, גובלים והתקני אזהרה","الفرامل والمحددات وأجهزة الإنذار"]]},
+ {q:["איך אתה עולה לתא בבטחה?","كيف تصعد إلى المقصورة بأمان؟"],p:[["בודק קו חיים בסולם ובזרוע","أفحص حبل الأمان في السلّم وفي الذراع",1],["עולה עם רתמה ומערכת בלימת נפילה","أصعد بالحزام وبنظام إيقاف السقوط",1]]},
+ {q:["אם העגורן על מסילה, מה בודקים?","إذا كانت الرافعة على سكة، ماذا تفحص؟"],p:[["מצב המסילה","حالة السكة"],["הארקה","التأريض"],["גובלי המסילה והפגושות","محددات السكة والمصدّات"]]},
+ {q:["בדוק את אביזרי ההרמה.","افحص أدوات الرفع."],p:[["תסקיר בתוקף וסימון עומס","تقرير ساري وعلامة الحمل"],["אין קרעים, סדקים או עיוות","لا تمزق ولا شقوق ولا تشوه"],["אביזר פגום יוצא משימוש","الأداة التالفة تخرج من الخدمة",1]]},
+ {q:["הסבר את תפקיד הגובלים.","اشرح وظيفة المحددات."],p:[["עוצרים תנועה לפני מצב מסוכן","توقف الحركة قبل الوصول إلى وضع خطير"],["הרמה, עגלה, סיבוב, עומס יתר ומומנט","الرفع والعربة والدوران والوزن الزائد والعزم"],["גובל תקול: מפסיקים לעבוד","محدد معطل: نوقف العمل",1]]},
+ {q:["האתת נותן לך סימנים. מה חשוב?","الموجّه يعطيك إشارات. ما المهم؟"],p:[["פועל רק לפי אתת מוסמך","أعمل فقط حسب موجّه مرخّص"],["אין קשר ברור: עוצר מיד","لا اتصال واضح: أتوقف فوراً",1],["בקשר רדיו: הודעות קצרות וברורות","في جهاز الاتصال: رسائل قصيرة وواضحة"]]},
+ {q:["הרם וסובב בלי מטען.","ارفع ودُر دون حمولة."],p:[["מרים לגובה בטוח לפני סיבוב","أرفع إلى ارتفاع آمن قبل الدوران"],["מתחיל ועוצר בהדרגה","أبدأ وأتوقف تدريجياً"],["מסיים בלי נדנוד","أنهي دون تأرجح"]]},
+ {q:["הרם מטען והעבר אותו למקום אחר.","ارفع حمولة وانقلها إلى مكان آخر."],p:[["האונקל אנכי מעל מרכז הכובד","الخطاف عمودي فوق مركز الثقل",1],["מתיחה מוקדמת, ובדיקה שהמטען יציב","شد أولي، والتأكد أن الحمولة ثابتة"],["לא מעביר מטען מעל אנשים","لا أمرّر الحمولة فوق أشخاص",1],["מרים קודם, ואז מסובב","أرفع أولاً ثم أدير"]]},
+ {q:["העבר את המטען לאורך קו מקביל לעגורן.","انقل الحمولة على خط موازٍ للرافعة."],n:"أعلى مهمة علامةً في الورقة الرسمية: 25.",p:[["משלב סיבוב ועגלה יחד, לאט","أدمج الدوران والعربة معاً، ببطء"],["שומר על גובה אונקל קבוע","أحافظ على ارتفاع ثابت للخطاف"],["שומר על קו ישר, בלי נדנוד","أحافظ على خط مستقيم دون تأرجح"]]},
+ {q:["הורד את המטען לקרקע.","أنزل الحمولة إلى الأرض."],p:[["קרוב לקרקע: הילוך ראשון","قرب الأرض: السرعة الأولى"],["בלי נדנוד ובלי מכה","دون تأرجح ودون صدمة"],["משחררים רק כשהמטען יציב","لا نفك الربط إلا والحمولة ثابتة"]]},
+ {q:["איך קושרים צרור ברזל בניין?","كيف تربط حزمة حديد بناء؟"],n:"في الورقة الرسمية، الربط غير الصحيح يُسقط الممتحَن. قد يسأل أيضاً عن البلوك والجدران الجاهزة والأنابيب.",p:[["שתי קשירות חניקה, סימטריות","ربطتان بالخنق، متماثلتان",1],["בודק משקל, זווית ומקדם קשירה","أتحقق من الوزن والزاوية ومعامل الربط"],["אין חלקים חופשיים שיכולים ליפול","لا أجزاء سائبة قد تسقط",1],["מגני פינות לפינות חדות","واقيات للحواف الحادة"]]},
+ {q:["העמד את העגורן במצב חניה.","ضع الرافعة في وضع الوقوف."],p:[["אין מטען ואין אביזרים על האונקל","لا حمولة ولا أدوات على الخطاف",1],["אונקל למעלה ועגלה לפי היצרן","الخطاف لأعلى والعربة حسب المصنّع"],["משחרר בלם סיבוב, הזרוע חופשית ברוח","أحرر فرامل الدوران، والذراع حر مع الريح",1]]},
+ {q:["סיים את העבודה וצא מהתא.","أنهِ العمل واخرج من المقصورة."],p:[["כל הידיות באפס","كل المقابض على الصفر"],["מנתק את המפסק הראשי","أفصل المفتاح الرئيسي",1],["סוגר את התא","أغلق المقصورة"],["נועל את העגורן למסילה, אם יש","أثبّت الرافعة على السكة إن وُجدت"]]},
+ {q:["איך נוסעים עם העגורן על מסילה?","كيف تسير بالرافعة على السكة؟"],p:[["עם מטען: רק אם העגורן נבנה לכך","مع حمولة: فقط إذا بُنيت الرافعة لذلك",1],["המסילה פנויה, והגובלים תקינים","السكة خالية، والمحددات سليمة"],["לאט, בלי תאוצה או בלימה פתאומית","ببطء، دون تسارع أو فرملة مفاجئة"]]}
+];
+const PHRASES = [["אפשר לחזור על השאלה, בבקשה?","هل يمكن إعادة السؤال من فضلك؟"],["אני עוצר את העבודה ומדווח למנהל העבודה.","أوقف العمل وأبلّغ مدير العمل."],["לפי הוראות היצרן וטבלת העומסים.","حسب تعليمات المصنّع وجدول الأحمال."],["אם אני לא בטוח, אני לא מרים.","إذا لم أكن متأكداً، لا أرفع."]];
+const phrasesHtml = () => `<ul class="nos facts">${PHRASES.map(x => `<li><span><span lang="he" class="font-bold">${x[0]}</span><span class="ar">${x[1]}</span></span></li>`).join("")}</ul>`;
+/* أسئلة لا يُقبل فيها جواب خاطئ: كل الممنوعات وقرارات التوقف */
+const SAFETY = new Set([22, 17, 28, 31, 115, 144, 150]), isSafety = id => SAFETY.has(+id) || DB.get(String(id)).category === "איסורים ובטיחות";
+let F = null;
+function finalStart() { // 6 من أسئلة الكراسة، 2 من البنك، 2 من أسئلة الممتحن. الأضعف له فرصة أكبر
+  const w = id => Math.random() + (id in S.vault ? 1 : 0) + (S.seen[id] ? 0 : .3), pick = (a, n) => a.map(id => [id, w(id)]).sort((x, y) => y[1] - x[1]).slice(0, n).map(x => ({ id: x[0] }));
+  const ids = [...DB.keys()], orals = [...ORAL].sort((a, b) => (S.oral[a.k] || 0) - (S.oral[b.k] || 0) || Math.random() - .5).slice(0, 2);
+  F = { st: 1, i: 0, list: shuffle([...pick(ids.filter(i => +i < 100), 6), ...pick(ids.filter(i => +i > 100), 2), ...orals.map(c => ({ c }))]), res: [], s1: 0, s2: 0 }; card(); go("final");
+}
+const card = () => { F.open = false; F.tr = false; F.on = new Set(); };
+function finalMark(v) { // v: 1 كاملة، 0.5 ناقصة، 0 لا
+  const x = F.list[F.i]; let miss = false;
+  if (x.id) { miss = v === 0 && isSafety(x.id); record(x.id, v === 1); if (v < 1) S.vault[x.id] = 0; }
+  else { const p = x.c.p; v = F.on.size / p.length; miss = p.some((y, i) => y[2] && !F.on.has(i)); if (F.st === 1 && x.c.k && v === 1) S.oral[x.c.k] = 1; }
+  F.res.push({ x, v, miss }); S.xp += Math.round(v * 10); didDecision();
+  if (++F.i >= F.list.length) { const pc = Math.round(F.res.reduce((a, r) => a + r.v, 0) / F.res.length * 100); F["s" + F.st] = pc; F.fail = F.res.some(r => r.miss); F.pass = pc >= 70 && !F.fail; if (F.st === 1) F.p1 = F.pass; F.end = true; if (F.st === 2 ? F.p1 : !F.pass) S.finals = [...S.finals, [dayNo(), F.s1, F.st === 2 ? F.s2 : 0, F.st === 2 && F.p1 && F.pass ? 1 : 0]].slice(-10); } else card();
+  save(); header(); go("final");
+}
+function vFinal() {
+  if (!F) { const l = S.finals.at(-1); return `<h1 class="h1">محاكاة الامتحان النهائي</h1><p class="dim mb-4">كما في يوم الامتحان: أسئلة شفهية أولاً، ومن ينجح يصعد إلى الرافعة.</p>
+    <div class="ready"><ul><li><span><b>1. شفهي:</b> 10 أسئلة بالعبرية، تجيب بصوتك دون خيارات.</span></li><li><span><b>2. عملي:</b> ${STATIONS.length} محطة مرتّبة حسب ورقة تقييم وزارة العمل. تقول ماذا ستفعل، خطوة خطوة.</span></li></ul></div>
+    <p class="note warn">النجاح هنا من 70، ونسيان نقطة سلامة يُسقطك مهما كانت علامتك. كن صادقاً مع نفسك في التقييم.</p>${l ? `<p class="dim mt-3">آخر محاكاة: شفهي ${l[1]}، عملي ${l[2] || "لم تصل إليه"}.</p>` : ""}
+    <button class="btn big mt-4" data-act="finalgo">ادخل إلى الممتحن</button><button class="btn ghost mt-3" data-act="stage2">تدرّب على العملي فقط</button><h2 class="h2">جمل تنقذك بالعبرية</h2>${phrasesHtml()}<button class="btn ghost mt-3" data-act="plan">العودة إلى خطتي</button>`; }
+  if (F.end) {
+    const bad = F.res.filter(r => r.v < 1), one = F.st === 1;
+    return `<h1 class="h1">${one ? "نتيجة الشفهي" : "نتيجة العملي"}</h1><p class="score">${F["s" + F.st]}</p><p class="verdict ${F.pass ? "good" : "bad"}">${F.pass ? (one ? "نجحت. اصعد إلى الرافعة" : F.p1 ? "نجحت في المرحلتين" : "نجحت في العملي") : F.fail ? "لم تنجح: نقطة سلامة ناقصة" : "لم تنجح: العلامة دون 70"}</p>
+    ${!F.pass && one ? `<p class="mb-3">في الامتحان الحقيقي يتوقف الأمر هنا. راجع النقاط، ثم أعد المحاولة.</p>` : ""}
+    ${one && F.pass ? `<button class="btn big mb-3" data-act="stage2">ابدأ العملي</button>` : `<button class="btn big mb-3" data-act="${one || F.p1 ? "finalgo" : "stage2"}">أعد المحاولة</button>`}
+    ${bad.length ? `<h2 class="h2">راجع هذه</h2>${bad.map(r => r.x.id ? `${r.miss ? `<p class="crit mt-3">سؤال سلامة</p>` : ""}${entry(r.x.id)}` : `<details class="sit"><summary><span lang="he">${r.x.c.q[0]}</span><span class="ar">${r.x.c.q[1]}</span></summary><ul class="nos facts">${r.x.c.p.map(y => `<li><span><span lang="he" class="font-bold">${y[0]}</span><span class="ar">${y[1]}</span>${y[2] ? `<span class="crit">نقطة سلامة</span>` : ""}</span></li>`).join("")}</ul></details>`).join("")}` : ""}
+    <button class="btn ghost mt-4" data-act="plan">العودة إلى خطتي</button>`;
+  }
+  const x = F.list[F.i], q = x.id ? DB.get(x.id) : null, c = x.c, he = q ? fmt(q.q_he) : c.q[0], arq = q ? fmt(q.q_ar) : c.q[1];
+  return `<div class="flex justify-between items-center text-sm mb-2"><span class="dim">${F.st === 1 ? "المرحلة 1: شفهي" : "المرحلة 2: عملي"}، ${F.i + 1} من ${F.list.length}</span><button class="link" data-act="finalend">إنهاء</button></div>${barHtml(F.i, F.list.length)}
+  <div class="flex justify-between items-center mt-3 mb-3"><span class="tag">${F.st === 1 ? "الممتحن يسأل" : "على الرافعة"}</span>${canSpeak() ? `<button class="chip" data-act="fsay">🔊 اسمع</button>` : ""}</div><h1 class="q" lang="he">${he}</h1>
+  ${F.open || F.tr ? `<p class="qar">${arq}</p>` : `<button class="link mb-3" data-act="ftr">لم أفهم السؤال، أظهر العربية</button>`}
+  ${!F.open ? `${c?.n ? `<p class="note warn mb-4">${c.n}</p>` : ""}<p class="mb-4">${F.st === 1 ? "أجب بصوت عالٍ وبالعبرية." : "قل بصوت عالٍ ماذا ستفعل، بالترتيب."}</p><button class="btn big" data-act="fopen">انتهيت، قارن إجابتي</button>`
+   : q ? `${isSafety(x.id) ? `<p class="crit">سؤال سلامة</p>` : ""}${answerHtml(q)}<p class="mt-4 mb-2 font-bold">كيف كانت إجابتك؟</p><div class="three"><button class="btn goodb" data-act="fmark" data-v="1">كاملة</button><button class="btn ghost" data-act="fmark" data-v="0.5">ناقصة</button><button class="btn badb" data-act="fmark" data-v="0">لم أعرف</button></div>`
+   : `<p class="dim">علّم كل نقطة ذكرتها فعلاً:</p><div class="pts">${c.p.map((y, i) => `<label><input type="checkbox" data-fp="${i}" ${F.on.has(i) ? "checked" : ""}><span><span lang="he" class="font-bold">${y[0]}</span><span class="ar">${y[1]}</span>${y[2] ? `<span class="crit">نقطة سلامة</span>` : ""}</span></label>`).join("")}</div><div class="stick"><button class="btn big" data-act="fmark" data-v="1"><span id="cnt">${F.on.size}</span> من ${c.p.length}، التالي</button></div>`}
+  ${F.st === 2 ? `<p class="dim text-sm mt-4">نموذج للتدريب. الترتيب من <a class="link" href="${ORAL_SRC.exam[1]}" target="_blank" rel="noopener">ورقة تقييم وزارة العمل (2011)</a>، وتعليمات المصنّع والممتحن تسبقه.</p>` : ""}`;
+}
+
 /* ═══ 🌙 الليلة الأخيرة ═══ */
-const FACTS = `<ul class="nos facts"><li>النجاح من 70، في النظري وفي العملي.</li><li>العملي حتى ساعة لكل ممتحَن، وبالعبرية فقط.</li><li>خطأ في سؤال أو مهمة سلامة، أو ربط غير صحيح، يُسقط الامتحان العملي كله.</li><li>أحضر هويتك ومعدات الوقاية الشخصية. الهاتف ممنوع.</li></ul><p class="dim text-sm mt-2">المصدر: <a class="link" href="${ORAL_SRC.exam[1]}" target="_blank" rel="noopener">إجراء الامتحانات العملية (2011)</a> و<a class="link" href="${ORAL_SRC.prog[1]}" target="_blank" rel="noopener">برنامج وزارة العمل</a>. الإجراء قديم، فتأكد من الكلية.</p>`;
+const FACTS = `<ul class="nos facts"><li>الامتحان النهائي: شفهي أولاً، ومن ينجح فيه يصعد إلى العملي.</li><li>النجاح من 70، في النظري وفي العملي.</li><li>العملي حتى ساعة لكل ممتحَن، وبالعبرية فقط.</li><li>خطأ في سؤال أو مهمة سلامة، أو ربط غير صحيح، يُسقط الامتحان العملي كله.</li><li>أحضر هويتك ومعدات الوقاية الشخصية. الهاتف ممنوع.</li></ul><p class="dim text-sm mt-2">المصدر: <a class="link" href="${ORAL_SRC.exam[1]}" target="_blank" rel="noopener">إجراء الامتحانات العملية (2011)</a> و<a class="link" href="${ORAL_SRC.prog[1]}" target="_blank" rel="noopener">برنامج وزارة العمل</a>. الإجراء قديم، فتأكد من الكلية.</p>`;
 function vNight() {
   const bad = Object.keys(S.seen).filter(id => DB.has(id) && S.seen[id].w).sort((a, b) => (b in S.vault) - (a in S.vault) || S.seen[b].w - S.seen[a].w).slice(0, 15);
   return `<h1 class="h1">مراجعة الليلة الأخيرة</h1><p class="dim mb-4">قراءة هادئة لنحو 20 دقيقة. لا أسئلة جديدة الليلة.</p>
   <h2 class="h2">ما تعرفه عن الامتحان</h2>${FACTS}
+  <h2 class="h2">جمل تنقذك بالعبرية</h2>${phrasesHtml()}<p class="note mt-3">قبل النوم: مرّ على محطات العملي مرة واحدة، وتخيّل يديك على المقابض.</p>
   <h2 class="h2">أكثر ما أخطأت فيه</h2>${bad.length ? bad.map(entry).join("") : `<p class="dim">لا أخطاء مسجّلة بعد.</p>`}
   <h2 class="h2">لا تخلط بينها</h2>${TWINS.map(g => twinTable(g[1][0]).replace('class="me"', "")).join("")}
   <button class="btn big mt-6" data-act="sheet">راجع الأرقام الحاسمة</button><button class="btn ghost mt-3" data-act="plan">العودة إلى خطتي</button>`;
 }
 /* شروط الجاهزية: أهداف تدريب واضحة، وليست ضماناً للنجاح */
 function readyList() {
-  const m = [...DB.keys()].filter(mastered).length, need = Math.ceil(DB.size * .9), last = S.mocks.slice(-2), good = last.filter(x => x[2] && x[1] / x[2] >= .85).length, o = ORAL.filter(c => S.oral[c.k]).length, v = vaultIds().length;
-  return [["إتقان 90% من الأسئلة", `${m}/${need}`, m >= need], ["خزنة الأخطاء فارغة", v ? `${v} باقية` : "", !v && m > 0], ["آخر امتحانين تجريبيين 85% أو أكثر", `${good}/2`, good === 2], ["20 إجابة في وضع الضغط", `${S.press}/20`, S.press >= 20], ["كل أسئلة الممتحن شفهياً", `${o}/${ORAL.length}`, o === ORAL.length]];
+  const m = [...DB.keys()].filter(mastered).length, need = Math.ceil(DB.size * .9), wins = S.finals.filter(x => x[3]).length, o = ORAL.filter(c => S.oral[c.k]).length, v = vaultIds().length;
+  return [["إتقان 90% من الأسئلة", `${m}/${need}`, m >= need], ["خزنة الأخطاء فارغة", v ? `${v} باقية` : "", !v && m > 0], ["النجاح في محاكاتين نهائيتين", `${Math.min(2, wins)}/2`, wins >= 2], ["20 إجابة في وضع الضغط", `${S.press}/20`, S.press >= 20], ["كل أسئلة الممتحن شفهياً", `${o}/${ORAL.length}`, o === ORAL.length]];
 }
 
 /* ═══ 🎯 خطتي ═══ */
@@ -914,7 +979,7 @@ function vPlan() {
   const tasks = [
     ["review", "مراجعة ما حان موعده", d.tr ? "أخطاؤك أولاً، ثم ما قد تنساه" : "لا شيء حان موعده اليوم", d.r, d.tr],
     ["fresh", "أسئلة جديدة", d.tn ? "لتُنهي كل المواد قبل يوم من الامتحان" : "مررت على كل الأسئلة", d.n, d.tn],
-    ["decide", d.k % 2 ? "قرارات في المحاكي" : "اكشف فخاخ الممتحن", "تطبيق عملي قصير", d.x, 8]
+    ["final", "محاكاة شفهي وعملي", "أجب بصوتك وبالعبرية كأنك أمام الممتحن", d.x, 10]
   ];
   const all = tasks.every(t => t[3] >= t[4]), nx = tasks.find(t => t[3] < t[4]);
   const wk = [...Array(7)].map((_, i) => d.k - 6 + i); let run = 0; for (let k = S.log[d.k] ? d.k : d.k - 1; S.log[k]; k--) run++;
@@ -924,6 +989,7 @@ function vPlan() {
   <p class="dim">${rank[1]}: أتقنت ${L(m + "/" + DB.size)} سؤالاً${next ? `، والمستوى التالي عند ${Math.ceil(next[0] / 100 * DB.size)}` : ""}</p>${barHtml(m, DB.size)}
   <div class="mt-4">${tasks.map(t => { const ok = t[3] >= t[4]; return `<button class="task ${ok ? "done" : ""}" data-act="${t[0]}"><span class="ic">${ok ? "✓" : ""}</span><span class="tx"><b>${t[1]}</b><small class="dim block">${t[2]}</small></span><span class="ct">${t[4] ? L(Math.min(t[3], t[4]) + "/" + t[4]) : ""}</span></button>`; }).join("")}</div>
   <button class="btn big mt-3" data-act="${nx ? nx[0] : "mock"}">${nx ? (d.n + d.r + d.x ? "أكمل خطة اليوم" : "ابدأ خطة اليوم") : "جرّب امتحاناً كاملاً"}</button>
+  <div class="hero"><b class="text-lg">🎓 محاكاة الامتحان النهائي</b><p class="dim mb-3">شفهي أولاً، ثم العملي على الرافعة${S.finals.length ? `. نجحت ${S.finals.filter(x => x[3]).length} من ${S.finals.length}` : ""}</p><button class="btn ghost" data-act="final">ادخل إلى الممتحن</button></div>
   <h2 class="h2">تدريب مكثّف</h2><div class="grid4"><button data-act="weak"><b>🎯 نقاط ضعفك</b><small>10 أسئلة مختارة من أخطائك</small></button><button data-act="press"><b>🔥 وضع الضغط</b><small>${S.press ? `أفضل رقم: ${S.press}` : "3 فرص، والوقت يتناقص"}</small></button><button data-act="twins"><b>👯 المتشابهات</b><small>قواعد يسهل الخلط بينها</small></button><button data-act="oral"><b>🎤 أسئلة الممتحن</b><small>أجب بصوتك وبالعبرية</small></button></div>
   <h2 class="h2">هل أنت جاهز؟ ${L(rl.filter(x => x[2]).length + "/" + rl.length)}</h2><ul class="ready">${rl.map(x => `<li class="${x[2] ? "y" : ""}"><span>${x[0]}</span><span class="dim">${x[1] ? (/^\d+\/\d+$/.test(x[1]) ? L(x[1]) : x[1]) : ""}</span></li>`).join("")}</ul><button class="btn ghost mt-3" data-act="night">مراجعة الليلة الأخيرة</button>
   <h2 class="h2">${run > 1 ? run === 2 ? "يومان متتاليان" : `${run} ${run > 10 ? "يوماً متتالياً" : "أيام متتالية"}` : "أيامك الأخيرة"}</h2><ul class="week">${wk.map(k => `<li class="${S.log[k] ? "on" : ""} ${k === d.k ? "now" : ""}"><i>${S.log[k] ? "✓" : ""}</i>${["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"][(k + 4) % 7]}</li>`).join("")}</ul>
@@ -1068,15 +1134,17 @@ function vSheet() {
 
 /* ═══ التوجيه والأحداث ═══ */
 let tab = "plan";
-const VIEWS = { plan: vPlan, marathon: vMarathon, traps: vTraps, sim: vSim, ref: vRef, oral: vOral, night: vNight };
+const VIEWS = { plan: vPlan, marathon: vMarathon, traps: vTraps, sim: vSim, ref: vRef, oral: vOral, night: vNight, final: vFinal };
 const go = t => { tab = t; render(); scrollTo(0, 0); };
-function render() { $("#app").innerHTML = VIEWS[tab](); document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-current", b.dataset.tab === (tab === "oral" || tab === "night" ? "plan" : tab) ? "page" : "false")); }
+function render() { $("#app").innerHTML = VIEWS[tab](); document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-current", b.dataset.tab === (["oral", "night", "final"].includes(tab) ? "plan" : tab) ? "page" : "false")); }
 const ACT = {
   filter: v => { M.filter = v; render(); }, size: v => { M.size = +v; render(); }, timer: () => { S.timer = !S.timer; save(); render(); },
   start: () => startRound(), plan: () => { stopTick(); M.phase = "start"; go("plan"); },
   review: () => { const k = dayNo(), rk = id => id in S.vault ? 0 : S.seen[id].last ? 2 : 1, q = shuffle(dueIds().filter(id => S.seen[id].at !== k)).sort((a, b) => rk(a) - rk(b)).slice(0, 15); q.length ? startRound(q) : go("marathon"); },
   fresh: () => { const u = unseen(), d = today(); u.length ? startRound(shuffle(u).slice(0, d.n < d.tn ? Math.min(10, d.tn - d.n) : 10)) : go("marathon"); },
-  decide: () => go(dayNo() % 2 ? "sim" : "traps"), mock: () => startRound(mockIds(), "mock"), weak: () => startRound(weakIds()), press: () => startRound([...DB.keys()].filter(id => optionsFor(DB.get(id))), "press"), twins: () => startRound(TWINS.flatMap(g => g[1].map(String)), "twins"), norec: () => startRound(shuffle([...DB.keys()]).slice(0, 10), "oral"),
+  final: () => { F = null; go("final"); }, finalgo: finalStart, finalend: () => { F = null; go("final"); }, ftr: () => { F.tr = true; render(); }, fopen: () => { F.open = true; render(); scrollTo(0, 0); }, fmark: v => finalMark(+v),
+  stage2: () => { F = { ...(F?.p1 && F.st === 1 ? F : { s1: 0, p1: false }), st: 2, i: 0, res: [], end: false, list: STATIONS.map(c => ({ c })) }; card(); go("final"); }, fsay: () => { const x = F.list[F.i]; speak(x.id ? DB.get(x.id).q_he : x.c.q[0]); },
+  mock: () => startRound(mockIds(), "mock"), weak: () => startRound(weakIds()), press: () => startRound([...DB.keys()].filter(id => optionsFor(DB.get(id))), "press"), twins: () => startRound(TWINS.flatMap(g => g[1].map(String)), "twins"), norec: () => startRound(shuffle([...DB.keys()]).slice(0, 10), "oral"),
   oral: () => { O = null; go("oral"); }, oralgo: v => { O = { i: +v, on: new Set(), open: false }; go("oral"); }, oraltr: () => { O.tr = true; render(); }, oralopen: () => { O.open = true; didDecision(); save(); render(); scrollTo(0, 0); }, oralend: () => { O = null; go("oral"); },
   oralnext: () => { const c = ORAL[O.i]; if (O.on.size === c.p.length) { if (!S.oral[c.k]) S.xp += 20; S.oral[c.k] = 1; } save(); header(); O = O.i + 1 < ORAL.length ? { i: O.i + 1, on: new Set(), open: false } : null; go("oral"); },
   night: () => go("night"), sheet: () => { query = ""; go("ref"); [...document.querySelectorAll("#results .h1")].at(-1)?.scrollIntoView(); }, speak: v => speak(v[0] === "o" ? ORAL[+v.slice(1)].q[0] : DB.get(v).q_he), topic: v => { stopTick(); M.phase = "start"; M.filter = v; go("marathon"); }, fix: () => { M.filter = "vault"; startRound(); },
@@ -1098,6 +1166,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (b && !b.disabled) { if (b.dataset.act !== "reset") M.sure = false; ACT[b.dataset.act](b.dataset.v, b); }
 });
 document.addEventListener("change", e => {
+  if (e.target.dataset.fp) { const i = +e.target.dataset.fp; e.target.checked ? F.on.add(i) : F.on.delete(i); $("#cnt").textContent = F.on.size; return; }
   if (e.target.dataset.pt) { const i = +e.target.dataset.pt; e.target.checked ? O.on.add(i) : O.on.delete(i); $("#cnt").textContent = O.on.size; return; }
   if (e.target.id === "exam" && e.target.value) { S.exam = e.target.value; today(true); save(); header(); render(); }
   if (e.target.id === "file" && e.target.files[0]) e.target.files[0].text().then(t => {
