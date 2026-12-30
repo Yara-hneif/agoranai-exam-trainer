@@ -1,5 +1,5 @@
 """يولّد تسجيلات الصوت العبرية: python make.py texts.json <مجلد نموذج BlueV3> <مجلد الناتج> [الصوت]
-texts.json: {اسم الملف: نص الجملة}، كما تحسبه clipName و clipParts في index.html. التفاصيل في README.md."""
+texts.json: {اسم الملف: نص الجملة}، كما تحسبه clipName و clipParts في src/core/audio.js. التفاصيل في docs/audio.md."""
 import json, os, re, subprocess, sys
 import numpy as np
 
