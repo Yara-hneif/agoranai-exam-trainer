@@ -32,6 +32,7 @@ The exam is in Hebrew and covers law, physics, daily checks, hand signals and de
 - **A daily plan** that spaces out reviews and finishes the material before the exam date.
 - **A mistake vault:** a missed question stays there until it is answered correctly twice.
 - **An exam simulation:** an oral interview, then 15 practical stations.
+- **A language choice:** Hebrew with Arabic, or Hebrew only across the whole app. The notes show the Hebrew wording of the regulations.
 - **Hebrew recordings** of the questions and answers, to practise listening and speaking.
 - **A simulator** for a full shift: morning check, load moment, stop decisions, urgent situations and closing.
 - **A searchable reference** with key numbers and what to do in common work situations.
