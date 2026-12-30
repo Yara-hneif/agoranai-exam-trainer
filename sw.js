@@ -2,7 +2,7 @@
    VERSION and SHELL are written by `npm run stamp`. Run it after changing any app file:
    without a new VERSION, phones that already have the app keep the old one. */
 /* stamp:start */
-const VERSION = "6b40853d3187";
+const VERSION = "030ae93c81ce";
 const SHELL = [
   "index.html",
   "manifest.webmanifest",
