@@ -57,8 +57,15 @@ button{min-height:44px}button:focus-visible,a:focus-visible,summary:focus-visibl
 .hz{border-inline-start:6px solid var(--amb)}.nos li{display:flex;padding:.45rem 0;border-top:1px solid var(--line);font-weight:600}.nos li::before{content:"✗";color:var(--bd);margin-inline-end:.6rem}
 nav.tabs{position:fixed;inset:auto 0 0;background:var(--pan);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav.tabs button{flex:1;padding:.45rem .1rem;font-size:.82rem;line-height:1.3;color:var(--dim);position:relative}nav.tabs button span{display:block;font-size:1.3rem}nav.tabs [aria-current=page]{color:var(--ink);font-weight:700;box-shadow:inset 0 4px var(--amb)}
-#vb{position:absolute;top:.35rem;inset-inline-start:22%;background:var(--bd);color:#2a0a06;font-size:.75rem;font-weight:800;min-width:1.25rem;border-radius:9px}[data-theme=light] #vb{color:#fff}[hidden]{display:none!important}
+#vb{position:absolute;top:.35rem;inset-inline-start:12%;background:var(--bd);color:#2a0a06;font-size:.75rem;font-weight:800;min-width:1.25rem;border-radius:9px}[data-theme=light] #vb{color:#fff}[hidden]{display:none!important}
 @media(prefers-reduced-motion:no-preference){.turn{animation:turn .32s ease-out}@keyframes turn{from{transform:perspective(900px) rotateY(80deg)}}}
+.bar.plain{height:8px;border-radius:4px;overflow:hidden}.bar.plain i{background:var(--amb)}.bar.plain.full i{background:var(--gd)}
+.task{display:flex;align-items:center;gap:.9rem;width:100%;text-align:start;padding:.85rem 0;border-top:1px solid var(--line)}.task .ic{flex:none;width:2.2rem;height:2.2rem;border-radius:50%;display:grid;place-items:center;font-weight:800;box-shadow:inset 0 0 0 2px var(--line)}.task.done .ic{background:var(--gdb);color:var(--gd);box-shadow:none}.task .tx{flex:1}.task .ct{font-weight:700;color:var(--ambt);font-variant-numeric:tabular-nums}.task.done .ct{color:var(--gd)}
+.week{display:flex;gap:.35rem}.week li{flex:1;text-align:center;font-size:.8rem;color:var(--dim)}.week li i{display:block;height:2rem;margin-bottom:.2rem;border-radius:4px;background:var(--line);font-style:normal;line-height:2rem;font-weight:800}.week li.on i{background:var(--gdb);color:var(--gd)}.week li.now{color:var(--ink);font-weight:700}
+.topic{display:block;width:100%;text-align:start;padding:.55rem 0}.topic .row{display:flex;justify-content:space-between;gap:1rem;align-items:baseline}
+.field{display:block;width:100%;min-height:48px;padding:.6rem .9rem;font:inherit;color:var(--ink);background:var(--pan);border:1.5px solid var(--line);border-radius:4px}
+.sit{border-top:1px solid var(--line)}.sit summary{cursor:pointer;padding:.85rem 0;font-weight:600;font-size:1.08rem}.sit .act{color:var(--bd);font-weight:800;font-size:1.25rem;margin-bottom:.5rem}.sit .item{padding:.25rem 0 1rem}
+.calls{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}.calls a{background:var(--pan);text-align:center;padding:.6rem .2rem;font-size:.85rem}.calls b{display:block;font-size:1.4rem;color:var(--ambt)}
 .chip .ar{font-size:.85rem;line-height:1.3}.chip:has(.ar){border-radius:12px;display:flex;gap:.5rem;align-items:center;text-align:start;line-height:1.35}.chip[aria-pressed=true] .ar{color:inherit}.q .ar{font-size:1.1rem}
 </style>
 </head>
@@ -66,10 +73,11 @@ nav.tabs button{flex:1;padding:.45rem .1rem;font-size:.82rem;line-height:1.3;col
 <header class="top"><div class="wrap flex flex-wrap items-center justify-between gap-x-4 py-2"><div><b class="text-lg" lang="he">מבחן עגורנאי צריח</b><div class="text-sm">امتحان مشغّل الرافعة البرجية</div><div id="days" class="text-sm dim"></div></div><div class="flex items-center gap-3"><div id="stats"></div><button id="theme" data-act="theme" class="w-11" aria-label="تبديل الوضع الفاتح والداكن"></button></div></div></header>
 <main id="app" class="wrap pt-5"></main>
 <nav class="tabs" aria-label="أوضاع اللعب"><div class="wrap flex" style="padding-inline:0">
-<button data-tab="marathon"><span>⚡</span>ماراثون الأسئلة<i id="vb" class="not-italic" hidden></i></button>
-<button data-tab="traps"><span>🧠</span>عقلية الممتحن</button>
-<button data-tab="sim"><span>🏗️</span>محاكي الفحص</button>
-<button data-tab="sheet"><span>🔢</span>ورقة الأرقام</button></div></nav>
+<button data-tab="plan"><span>🎯</span>خطتي</button>
+<button data-tab="marathon"><span>⚡</span>الأسئلة<i id="vb" class="not-italic" hidden></i></button>
+<button data-tab="traps"><span>🧠</span>الفخاخ</button>
+<button data-tab="sim"><span>🏗️</span>المحاكي</button>
+<button data-tab="ref"><span>📖</span>المرجع</button></div></nav>
 <script>
 /* ═══════════ 1) بنك الأسئلة: الصقي JSON الجديد هنا فقط ═══════════ */
 const QUESTIONS_DB = [
@@ -617,7 +625,7 @@ const SRC_AR = {"תקנות עגורני צריח + הוראות יצרן": "أ�
 const STEP_AR = {"אביזרי הרמה": "أدوات الرفع", "רצועה עם חתך קטן": "شريط فيه قطع صغير", "ריתוך בחוליה": "لحام في قطعة البرج", "קורונה בלי גריז": "حلقة الدوران بلا شحم", "בדיקת בלמים": "فحص الفرامل", "גובל עומס יתר": "محدد الوزن الزائد", "גובל מומנט": "محدد العزم", "הגובל לא עצר": "المحدد لم يوقف الرفع", "הקשר לא עובד": "جهاز الاتصال لا يعمل", "השטח פנוי, אתת מאשר": "المنطقة خالية والموجّه يوافق", "פועל נכנס מתחת למטען": "عامل دخل تحت الحمولة", "רוח מתחת למגבלת היצרן, המטען מתנדנד": "الرياح تحت حد المصنّع، والحمولة تتأرجح", "המטען 3 מטר מהצד": "الحمولة على بعد 3 أمتار جانباً", "פינות חדות עם מגנים": "حواف حادة مع واقيات", "להרים עובד על פיגום": "رفع عامل على سقالة", "רשת חופשית בחבילה": "شبكة سائبة في الحزمة", "האונקל": "الخطاف", "העגלה": "العربة", "בלם הסיבוב": "فرامل الدوران", "חשמל": "الكهرباء", "סערה בלילה": "عاصفة في الليل", "מה המומנט?": "كم العزم؟", "העגלה יוצאת": "العربة تخرج", "מה הרדיוס המרבי?": "ما أقصى نصف قطر؟", "מותר או אסור?": "مسموح أم ممنوع؟"};
 
 /* ═══════════ 6) محرك التطبيق ═══════════ */
-const EXAM = new Date(2027, 0, 3), SECS = 30, KEY = "agoran-exam-v1";
+const EXAM = "2027-01-03", SECS = 30, KEY = "agoran-exam-v1";
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = s => esc(s).replace(/`([^`]+)`/g, "<bdi>$1</bdi>");
@@ -627,12 +635,58 @@ const DB = new Map(QUESTIONS_DB.map(q => [String(q.id), q]));
 const ar = s => s ? `<span class="ar">${esc(s)}</span>` : "";
 const heb = (s, c = "") => `<span lang="he" class="${c}">${s}</span>`;
 
-const fresh = () => ({ xp: 0, streak: 0, best: 0, vault: {}, seen: {}, scen: {}, traps: {}, tr: true, timer: true, theme: "dark" });
+const fresh = () => ({ xp: 0, streak: 0, best: 0, vault: {}, seen: {}, scen: {}, traps: {}, tr: true, timer: true, theme: "dark", exam: EXAM, log: {}, day: null, mocks: [] });
 let S = fresh();
-try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; for (const k of ["vault", "seen", "scen"]) if (!S[k] || typeof S[k] !== "object") S[k] = {}; } catch (e) {}
+/* تنظيف التقدم المحفوظ أو المستورد من ملف: أنواع معروفة فقط، ولا نص يصل إلى الصفحة */
+function clean(o) {
+  const f = fresh(), num = v => Number.isFinite(+v) ? Math.max(0, +v) : 0, obj = v => v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  o = obj(o);
+  for (const k of ["xp", "streak", "best"]) f[k] = num(o[k]);
+  for (const k of ["tr", "timer"]) if (typeof o[k] === "boolean") f[k] = o[k];
+  if (o.theme === "light") f.theme = "light";
+  if (/^\d{4}-\d\d-\d\d$/.test(o.exam) && !isNaN(Date.parse(o.exam))) f.exam = o.exam;
+  for (const [k, v] of Object.entries(obj(o.vault))) if (/^\d+$/.test(k)) f.vault[k] = Math.min(1, num(v));
+  for (const [k, v] of Object.entries(obj(o.seen))) if (/^\d+$/.test(k) && v && typeof v === "object") { f.seen[k] = { c: num(v.c), w: num(v.w), last: v.last === 1 ? 1 : 0 }; for (const x of ["at", "gap", "due"]) if (v[x] !== undefined) f.seen[k][x] = num(v[x]); }
+  for (const [k, v] of Object.entries(obj(o.scen))) if (/^\w+$/.test(k) && Array.isArray(v) && num(v[1])) f.scen[k] = [num(v[0]), num(v[1])];
+  for (const [k, v] of Object.entries(obj(o.log))) if (/^\d+$/.test(k)) f.log[k] = num(v);
+  if (o.day && typeof o.day === "object") { f.day = {}; for (const k of ["k", "tn", "tr", "n", "r", "x"]) f.day[k] = num(o.day[k]); }
+  if (Array.isArray(o.mocks)) f.mocks = o.mocks.filter(Array.isArray).slice(-10).map(m => [num(m[0]), num(m[1]), num(m[2])]);
+  return f;
+}
+try { S = clean(JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const vaultIds = () => Object.keys(S.vault).filter(id => DB.has(id));
 const mastered = id => S.seen[id]?.last === 1 && !(id in S.vault);
+
+/* ── الأيام والتكرار المتباعد ── كل يوم رقم صحيح بالتوقيت المحلي */
+const dayNo = (d = new Date()) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5;
+const examNo = () => Date.parse(S.exam) / 864e5;
+const isDue = id => !!S.seen[id] && (S.seen[id].due ?? 0) <= dayNo();
+const unseen = () => [...DB.keys()].filter(id => !S.seen[id]);
+const dueIds = () => [...DB.keys()].filter(isDue);
+/* خطة اليوم: تُحسب مرة كل يوم، ويُترك اليوم الأخير قبل الامتحان للمراجعة */
+function today(force) {
+  const k = dayNo();
+  if (S.day?.k !== k || force) {
+    const old = S.day?.k === k ? S.day : { n: 0, r: 0, x: 0 }, left = examNo() - k, u = unseen().length + old.n;
+    S.day = { k, n: old.n, r: old.r, x: old.x, tn: Math.min(u, Math.max(5, left > 0 ? Math.ceil(u / Math.max(1, left - 1)) : 10)), tr: Math.min(15, dueIds().filter(id => S.seen[id].at !== k).length + old.r) };
+    save();
+  }
+  return S.day;
+}
+/* يسجّل إجابة في التقدم: الجواب الصحيح يباعد موعد المراجعة (1، 3، 7، 16 يوماً)، ولا يتجاوز عشية الامتحان */
+function record(id, ok) {
+  const d = today(), k = d.k, s = S.seen[id];
+  if (!s) d.n++; else if (s.at !== k) d.r++;
+  const e = S.seen[id] || (S.seen[id] = { c: 0, w: 0 }), first = e.at !== k;
+  e[ok ? "c" : "w"]++; e.last = ok ? 1 : 0;
+  if (!ok) e.gap = 0; else if (first || !e.gap) e.gap = { 0: 1, 1: 3, 3: 7, 7: 16 }[e.gap || 0] || 30;
+  e.at = k; e.due = k + e.gap;
+  const eve = examNo() - 1; if (k < eve && e.due > eve) e.due = eve;
+  S.log[k] = (S.log[k] || 0) + 1;
+}
+const didDecision = () => { const d = today(); d.x++; S.log[d.k] = (S.log[d.k] || 0) + 1; };
+const timed = () => S.timer && !M.mock;
 
 function optionsFor(q) {
   if (q.wrong_he?.length) return shuffle([{ he: q.correct_he, ar: q.correct_ar, ok: 1 }, ...q.wrong_he.map((h, i) => ({ he: h, ar: q.wrong_ar?.[i] || "", ok: 0 }))]);
@@ -650,8 +704,8 @@ const answerHtml = (q, note = true) => `${note && isConflict(q.id) ? noteHtml(q.
 
 /* ── الرأس ── */
 function header() {
-  const now = new Date(), d = Math.round((EXAM - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
-  $("#days").innerHTML = d > 2 ? `باقي <b>${d}</b> أيام للامتحان` : d === 2 ? "باقي <b>يومان</b> للامتحان" : d === 1 ? "الامتحان <b>غداً</b>" : d === 0 ? "الامتحان <b>اليوم</b>. بالتوفيق!" : "وضع المراجعة";
+  const d = examNo() - dayNo();
+  $("#days").innerHTML = d > 2 ? `باقي <b>${d}</b> ${d > 10 ? "يوماً" : "أيام"} للامتحان` : d === 2 ? "باقي <b>يومان</b> للامتحان" : d === 1 ? "الامتحان <b>غداً</b>" : d === 0 ? "الامتحان <b>اليوم</b>. بالتوفيق!" : "وضع المراجعة";
   const m = [...DB.keys()].filter(mastered).length;
   $("#stats").innerHTML = `<span title="إجابات صحيحة متتالية">🔥 <b>${S.streak}</b></span><span title="نقاط"><b>${S.xp}</b> XP</span><span title="أسئلة متقنة">✅ <b>${L(m + "/" + DB.size)}</b></span>`;
   $("#theme").textContent = S.theme === "dark" ? "☀️" : "🌙";
@@ -680,20 +734,22 @@ let M = { phase: "start", filter: "all", size: 10 };
 let tick = null;
 const stopTick = () => { clearInterval(tick); tick = null; };
 function pool(f) { const all = [...DB.keys()]; return f === "all" ? all : f === "vault" ? vaultIds() : all.filter(id => DB.get(id).category === f); }
-function startRound() {
+/* ids: جولة جاهزة من الخطة. mock: امتحان تجريبي دون تصحيح حتى النهاية */
+function startRound(ids, mock = false) {
+  if (ids?.length) { tab = "marathon"; M = { ...M, phase: "ask", queue: shuffle(ids), first: {}, gained: 0, freed: 0, plan: true, mock }; M.total = M.queue.length; return nextQ(); }
   const rank = id => id in S.vault ? 0 : !S.seen[id] ? 1 : mastered(id) ? 3 : 2;
   let q = shuffle(pool(M.filter)).sort((a, b) => rank(a) - rank(b));
   if (M.size) q = q.slice(0, M.size);
   if (!q.length) { M.filter = "all"; return ACT.home(); }
-  M = { ...M, phase: "ask", queue: shuffle(q), first: {}, gained: 0, freed: 0 }; nextQ();
+  M = { ...M, phase: "ask", queue: shuffle(q), first: {}, gained: 0, freed: 0, plan: false, mock: false }; nextQ();
 }
 function nextQ() {
-  if (!M.queue.length) { M.phase = "end"; stopTick(); return render(); }
+  if (!M.queue.length) { M.phase = "end"; stopTick(); if (M.mock) { const f = Object.values(M.first); S.mocks = [...S.mocks, [dayNo(), f.filter(Boolean).length, f.length]].slice(-10); save(); } header(); render(); return scrollTo(0, 0); }
   M.id = M.queue.shift(); M.opts = optionsFor(DB.get(M.id)); M.left = SECS; M.phase = "ask"; M.pick = null;
   render(); runTimer(); window.scrollTo(0, 0);
 }
 function runTimer() {
-  stopTick(); if (!S.timer || M.phase !== "ask") return;
+  stopTick(); if (!timed() || M.phase !== "ask") return;
   let last = performance.now();
   tick = setInterval(() => {
     const n = performance.now(); if (!document.hidden && tab === "marathon") M.left -= Math.min(1, (n - last) / 1000); last = n;
@@ -713,11 +769,12 @@ function answer(i, self) {
   const id = M.id, ok = self !== undefined ? self : i >= 0 && !!M.opts[i].ok;
   M.pick = i; M.ok = ok; M.phase = "fb"; M.msg = "";
   if (!(id in M.first)) M.first[id] = ok;
-  const s = S.seen[id] || (S.seen[id] = { c: 0, w: 0 }); s[ok ? "c" : "w"]++; s.last = ok ? 1 : 0;
+  record(id, ok);
+  if (M.mock) { if (ok) S.xp += 10; else S.vault[id] = 0; save(); return nextQ(); }
   const again = at => M.queue.splice(Math.min(at, M.queue.length), 0, id);
   if (ok) {
     S.streak++; S.best = Math.max(S.best, S.streak);
-    const g = 10 + (S.timer ? Math.ceil(M.left / 3) : 0) + Math.min(S.streak, 10); S.xp += g; M.gained += g; M.msg = `+${g} XP`;
+    const g = 10 + (timed() ? Math.ceil(M.left / 3) : 0) + Math.min(S.streak, 10); S.xp += g; M.gained += g; M.msg = `+${g} XP`;
     if (id in S.vault) { if (++S.vault[id] >= 2) { delete S.vault[id]; M.freed++; M.msg += "، خرج من الخزنة 🔓"; } else { again(4); M.msg += "، بقيت إجابة صحيحة واحدة ليخرج من الخزنة"; } }
   } else { S.streak = 0; S.vault[id] = 0; again(3); M.msg = "دخل خزنة الأخطاء. سيعود بعد قليل، ويخرج بعد إجابتين صحيحتين متتاليتين"; }
   save(); header(); render();
@@ -739,8 +796,9 @@ function vMarathon() {
   }
   if (M.phase === "end") {
     const f = Object.values(M.first), ok = f.filter(Boolean).length;
+    if (M.mock) return mockResult(ok, f.length);
     return `<h1 class="h1">انتهت الجولة</h1><p class="score">${L(ok + "/" + f.length)}</p><p class="mb-1">صحيحة من أول محاولة</p><p class="dim mb-6">${L("+" + M.gained)} XP. أفضل سلسلة: ${S.best}. في الخزنة الآن: ${vaultIds().length}</p>
-    <button class="btn big" data-act="start">جولة جديدة</button><button class="btn ghost mt-3" data-act="home">تغيير الموضوع</button>`;
+    ${M.plan ? `<button class="btn big" data-act="plan">العودة إلى خطتي</button>` : `<button class="btn big" data-act="start">جولة جديدة</button><button class="btn ghost mt-3" data-act="home">تغيير الموضوع</button>`}`;
   }
   const q = DB.get(M.id), fb = M.phase === "fb";
   let body;
@@ -754,11 +812,96 @@ function vMarathon() {
   else if (!fb) body = `<p class="dim mb-3">قل الجواب بصوت عالٍ، ثم اكشف.</p><button class="btn big" data-act="recall">اكشف الجواب</button>`;
   else body = "";
   return `<div class="flex justify-between items-center text-sm mb-1"><span class="dim"><span lang="he">${esc(q.category)}</span>${ar(CAT_AR[q.category])}</span><span class="dim">باقي ${M.queue.length + (fb ? 0 : 1)}</span><button class="link" data-act="home">إنهاء</button></div>
-  ${S.timer ? `<svg id="jib" class="pic" viewBox="0 0 360 92" role="img" aria-label="المؤقت"><rect class="danger" x="20" y="24" width="60" height="20"/>${crane(load(262 - (1 - M.left / SECS) * 224, 14, Math.ceil(M.left)), 92)}</svg>` : ""}
+  ${timed() ? `<svg id="jib" class="pic" viewBox="0 0 360 92" role="img" aria-label="المؤقت"><rect class="danger" x="20" y="24" width="60" height="20"/>${crane(load(262 - (1 - M.left / SECS) * 224, 14, Math.ceil(M.left)), 92)}</svg>` : ""}
   <div class="flex justify-between items-center mt-2 mb-2"><span class="tag"><span lang="he">שאלת מבחן</span> سؤال امتحان</span><button class="chip" data-act="ar" aria-pressed="${S.tr}">${S.tr ? "إخفاء العربية" : "شرح بالعربية"}</button></div>
   <h1 class="q" lang="he">${fmt(q.q_he)}</h1>${S.tr ? `<p class="qar">${fmt(q.q_ar)}</p>` : ""}${body}
   ${fb ? `<div id="fb" tabindex="-1" role="status" class="fb ${M.ok ? "good" : "bad"}"><h2>${M.ok ? "صحيح" : M.pick === -1 && M.opts ? "انتهى الوقت" : "خطأ"}</h2><p class="dim">${M.msg}</p>${answerHtml(q)}</div><div class="stick"><button class="btn big" data-act="next">${M.queue.length ? "السؤال التالي" : "عرض النتيجة"}</button></div>` : ""}`;
 }
+
+/* ═══ 📝 الامتحان التجريبي ═══ */
+const MOCK = 40, PASS = .7;
+function mockIds() { // عيّنة موزّعة على المواضيع بحسب حجم كل موضوع
+  const by = {}; for (const id of shuffle([...DB.keys()].filter(id => optionsFor(DB.get(id))))) (by[DB.get(id).category] ||= []).push(id);
+  return Object.values(by).flatMap(l => l.map((id, i) => [id, (i + Math.random()) / l.length])).sort((a, b) => a[1] - b[1]).slice(0, MOCK).map(x => x[0]);
+}
+function mockResult(ok, n) {
+  const bad = Object.keys(M.first).filter(id => !M.first[id]), pass = ok / n >= PASS;
+  return `<h1 class="h1">نتيجة الامتحان التجريبي</h1><p class="score">${L(ok + "/" + n)}</p><p class="mb-1">${Math.round(ok / n * 100)}%، ${pass ? "فوق" : "تحت"} هدف التدريب ${PASS * 100}%</p>
+  <p class="dim mb-6">${bad.length ? "الأسئلة التي أخطأت فيها دخلت خزنة الأخطاء، وهذه إجاباتها:" : "كل الإجابات صحيحة."}</p>
+  ${bad.map(id => entry(id)).join("")}
+  ${bad.length ? `<button class="btn big mt-6" data-act="fix">تدرّب على أخطائك</button>` : ""}<button class="btn ghost mt-3" data-act="plan">العودة إلى خطتي</button>`;
+}
+
+/* ═══ 🎯 خطتي ═══ */
+const RANKS = [[0, "متدرّب جديد"], [20, "متدرّب"], [45, "متمكّن"], [70, "جاهز تقريباً"], [90, "متقن المادة كلها"]];
+const barHtml = (a, b) => `<div class="bar plain ${a >= b ? "full" : ""}"><i style="width:${b ? Math.min(100, a / b * 100) : 100}%"></i></div>`;
+function vPlan() {
+  const d = today(), left = examNo() - d.k, m = [...DB.keys()].filter(mastered).length, pc = m / DB.size * 100;
+  const rank = [...RANKS].reverse().find(r => pc >= r[0]), next = RANKS.find(r => pc < r[0]);
+  const tasks = [
+    ["review", "مراجعة ما حان موعده", d.tr ? "أخطاؤك أولاً، ثم ما قد تنساه" : "لا شيء حان موعده اليوم", d.r, d.tr],
+    ["fresh", "أسئلة جديدة", d.tn ? "لتُنهي كل المواد قبل يوم من الامتحان" : "مررت على كل الأسئلة", d.n, d.tn],
+    ["decide", d.k % 2 ? "قرارات في المحاكي" : "اكشف فخاخ الممتحن", "تطبيق عملي قصير", d.x, 8]
+  ];
+  const all = tasks.every(t => t[3] >= t[4]), nx = tasks.find(t => t[3] < t[4]);
+  const wk = [...Array(7)].map((_, i) => d.k - 6 + i); let run = 0; for (let k = S.log[d.k] ? d.k : d.k - 1; S.log[k]; k--) run++;
+  const cats = [...new Set(QUESTIONS_DB.map(q => q.category))].map(c => { const p = pool(c); return [c, p.filter(mastered).length, p.length]; }).sort((a, b) => a[1] / a[2] - b[1] / b[2]);
+  const last = S.mocks.at(-1);
+  return `<h1 class="h1">${all ? "اكتملت خطة اليوم 👏" : left === 0 ? "اليوم امتحانك" : left === 1 ? "غداً امتحانك: راجع ولا ترهق نفسك" : "خطة اليوم"}</h1>
+  <p class="dim">${rank[1]}: أتقنت ${L(m + "/" + DB.size)} سؤالاً${next ? `، والمستوى التالي عند ${Math.ceil(next[0] / 100 * DB.size)}` : ""}</p>${barHtml(m, DB.size)}
+  <div class="mt-4">${tasks.map(t => { const ok = t[3] >= t[4]; return `<button class="task ${ok ? "done" : ""}" data-act="${t[0]}"><span class="ic">${ok ? "✓" : ""}</span><span class="tx"><b>${t[1]}</b><small class="dim block">${t[2]}</small></span><span class="ct">${t[4] ? L(Math.min(t[3], t[4]) + "/" + t[4]) : ""}</span></button>`; }).join("")}</div>
+  <button class="btn big mt-3" data-act="${nx ? nx[0] : "mock"}">${nx ? (d.n + d.r + d.x ? "أكمل خطة اليوم" : "ابدأ خطة اليوم") : "جرّب امتحاناً كاملاً"}</button>
+  <h2 class="h2">${run > 1 ? run === 2 ? "يومان متتاليان" : `${run} ${run > 10 ? "يوماً متتالياً" : "أيام متتالية"}` : "أيامك الأخيرة"}</h2><ul class="week">${wk.map(k => `<li class="${S.log[k] ? "on" : ""} ${k === d.k ? "now" : ""}"><i>${S.log[k] ? "✓" : ""}</i>${["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"][(k + 4) % 7]}</li>`).join("")}</ul>
+  <h2 class="h2">امتحان تجريبي</h2><p class="dim mb-3">${MOCK} سؤالاً من كل المواضيع، دون تصحيح حتى النهاية. العدد وهدف ${PASS * 100}% للتدريب فقط، فاسأل المدرّب عن شروط الامتحان الرسمي.${last ? ` آخر نتيجة: ${L(last[1] + "/" + last[2])}.` : ""}</p><button class="btn ghost" data-act="mock">ابدأ الامتحان التجريبي</button>
+  <h2 class="h2">تقدمك حسب الموضوع</h2><p class="dim text-sm mb-2">الأضعف أولاً. اضغط على موضوع لتتدرّب عليه.</p>${cats.map(c => `<button class="topic" data-act="topic" data-v="${esc(c[0])}"><span class="row"><span>${esc(CAT_AR[c[0]] || "")} <small lang="he" class="dim">${esc(c[0])}</small></span><small>${L(c[1] + "/" + c[2])}</small></span>${barHtml(c[1], c[2])}</button>`).join("")}
+  <h2 class="h2">موعد الامتحان والتذكير</h2><label class="block mb-3">تاريخ الامتحان<input class="field" type="date" id="exam" value="${S.exam}"></label>
+  ${left > 0 ? `<p class="dim mb-3">أضف تذكيراً يومياً الساعة 19:00 إلى تقويم هاتفك حتى يوم الامتحان.</p><button class="btn ghost" data-act="ics">تنزيل التذكير لتقويم الهاتف</button><a class="btn ghost mt-3 text-center" target="_blank" rel="noopener" href="${esc(gcal())}">إضافته إلى تقويم Google</a>` : ""}
+  <h2 class="h2">نسخة احتياطية من تقدمك</h2><p class="dim mb-3">التقدم محفوظ على هذا الجهاز فقط. احفظ نسخة لتنقله إلى جهاز آخر.</p><button class="btn ghost" data-act="backup">حفظ نسخة</button><button class="btn ghost mt-3" data-act="restore">استرجاع من نسخة</button><input type="file" id="file" accept=".json,application/json" hidden><p id="msg" class="mt-3" role="status">${note}</p>`;
+}
+let note = "";
+const download = (name, type, text) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); };
+const ymd = k => new Date(k * 864e5).toISOString().slice(0, 10).replace(/-/g, "");
+const remindFrom = () => dayNo() + (new Date().getHours() >= 19 && examNo() - dayNo() > 1 ? 1 : 0);
+const rule = () => `RRULE:FREQ=DAILY;UNTIL=${ymd(examNo() - 1)}T235959`;
+const APP_URL = location.origin + location.pathname;
+const gcal = () => { const f = ymd(remindFrom()); return "https://calendar.google.com/calendar/render?" + new URLSearchParams({ action: "TEMPLATE", text: "تدريب امتحان الرافعة", details: APP_URL, dates: `${f}T190000/${f}T192000`, recur: rule() + "Z" }); };
+const ics = () => { const f = ymd(remindFrom()); return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//agoranai-exam-trainer//AR", "BEGIN:VEVENT", `UID:study-${f}@agoranai-exam-trainer`, `DTSTAMP:${ymd(dayNo())}T000000Z`, `DTSTART:${f}T190000`, `DTEND:${f}T192000`, rule(), "SUMMARY:تدريب امتحان الرافعة", `URL:${APP_URL}`, "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:خطة اليوم بانتظارك", "TRIGGER:PT0M", "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""].join("\r\n"); };
+
+/* ═══ 📖 المرجع ═══
+   المواقف لا تضيف أي معلومة جديدة: كل موقف يعرض إجابات موجودة في البنك مع مصدرها (ids). */
+const SITUATIONS = [
+ ["المحدد لم يوقف الحركة، أو ظهر عيب في الرافعة", "أوقف العمل", [22, 114, 115]],
+ ["انقطع الاتصال ولا أرى الموجّه", "أوقف العمل", [17]],
+ ["الموجّه يرفع ذراعيه مفتوحتين دون حركة", "توقف، خطر", [148]],
+ ["شخص دخل تحت الحمولة", "أوقف الحركة", [11]],
+ ["الرياح تشتد أو الحمولة تتأرجح", "لا تنتظر الحد الأقصى", [28, 158]],
+ ["خط كهرباء قريب من مدى الرافعة", "لا تشغّل قبل تأمين المسافة", [144, 141, 142]],
+ ["يطلبون مني رفع إنسان", "ارفض", [19, 10]],
+ ["يطلبون مني سحب حمولة مائلة", "ارفض", [30]],
+ ["شريط أو سلسلة أو كابل فيه تلف", "أخرجه من الخدمة", [31, 139, 140]],
+ ["أحتاج إلى النزول والحمولة معلّقة", "أنزل الحمولة أولاً", [150]],
+ ["الحمولة قريبة من الحد الأقصى", "تحقق من جدول الأحمال", [133, 135]],
+ ["وجدت لحاماً غير معروف في البرج", "لا تبدأ العمل", [20]],
+ ["إنهاء اليوم وترك الرافعة", "لا حمولة معلّقة", [25, 151]]
+];
+let query = "";
+const norm = s => String(s).toLowerCase().replace(/<[^>]*>/g, " ").replace(/[\u0591-\u05c7\u064b-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/(\d),(?=\d)/g, "$1");
+let INDEX = null;
+function search(q) {
+  INDEX ||= [...DB].map(([id, x]) => [id, norm([x.q_he, x.q_ar, x.category, CAT_AR[x.category]].join(" ")), norm([x.correct_he, x.correct_ar, NOTES[id]?.t || "", x.source].join(" "))]);
+  const w = norm(q).split(/\s+/).filter(Boolean).map(t => t.length > 4 ? t.replace(/^ال/, "") : t);
+  return INDEX.filter(e => w.every(t => e[1].includes(t) || e[2].includes(t))).sort((a, b) => w.filter(t => b[1].includes(t)).length - w.filter(t => a[1].includes(t)).length).map(e => e[0]);
+}
+const unsourced = id => NOTES[id] ? "" : `<p class="note warn">لم نطابق هذه الإجابة مع مصدر رسمي بعد. تأكد من تعليمات المصنّع أو المدرّب.</p>`;
+const entry = id => { const q = DB.get(String(id)); return `<details class="sit"><summary><span lang="he">${fmt(q.q_he)}</span><span class="ar">${fmt(q.q_ar)}</span></summary><div class="item">${answerHtml(q)}${unsourced(id)}</div></details>`; };
+function refBody() {
+  if (query.trim()) { const r = search(query); return `<p class="dim mb-2" role="status">${r.length ? `النتائج: ${r.length}` : "لا نتيجة. جرّب كلمة أقصر، بالعربية أو بالعبرية."}</p>${r.map(entry).join("")}`; }
+  return `<h2 class="h2">اتصال طوارئ</h2><div class="calls"><a href="tel:101"><b>101</b>إسعاف</a><a href="tel:102"><b>102</b>إطفاء</a><a href="tel:103"><b>103</b>شركة الكهرباء</a><a href="tel:100"><b>100</b>شرطة</a></div>
+  <h2 class="h2">ماذا أفعل الآن؟</h2>${SITUATIONS.map(s => `<details class="sit"><summary>${s[0]}</summary><p class="act">${s[1]}</p>${s[2].map(id => { const q = DB.get(String(id)); return `<div class="item"><p class="dim">${fmt(q.q_ar)}</p>${answerHtml(q)}${unsourced(id)}</div>`; }).join("")}</details>`).join("")}
+  <p class="note warn mt-4">هذا ملخص للتدريب، وليس النص الرسمي للقانون ولا خطة طوارئ. في الموقع تُلزمك تعليمات المصنّع ومدير العمل وخطة الطوارئ الخاصة بالموقع. ملامسة الرافعة لخط كهرباء غير مشروحة هنا لأننا لم نجد لها مصدراً رسمياً: اسأل المدرّب عنها قبل العمل.</p>
+  <div class="mt-6">${vSheet()}</div>`;
+}
+const vRef = () => `<h1 class="h1">المرجع السريع</h1><label class="block mb-4"><span class="dim">ابحث في كل القواعد، بالعربية أو بالعبرية</span><input class="field" type="search" id="find" value="${esc(query)}" placeholder="مثلاً: رياح، גובל، 22000" autocomplete="off"></label><div id="results">${refBody()}</div>`;
 
 /* ═══ 🧠 الفخاخ ═══ */
 let T = null;
@@ -849,29 +992,45 @@ function vSheet() {
 }
 
 /* ═══ التوجيه والأحداث ═══ */
-let tab = "marathon";
-const VIEWS = { marathon: vMarathon, traps: vTraps, sim: vSim, sheet: vSheet };
+let tab = "plan";
+const VIEWS = { plan: vPlan, marathon: vMarathon, traps: vTraps, sim: vSim, ref: vRef };
+const go = t => { tab = t; render(); scrollTo(0, 0); };
 function render() { $("#app").innerHTML = VIEWS[tab](); document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-current", b.dataset.tab === tab ? "page" : "false")); }
 const ACT = {
   filter: v => { M.filter = v; render(); }, size: v => { M.size = +v; render(); }, timer: () => { S.timer = !S.timer; save(); render(); },
-  start: startRound, home: () => { stopTick(); M.sure = false; M.phase = "start"; render(); }, ar: () => { S.tr = !S.tr; save(); render(); },
+  start: () => startRound(), plan: () => { stopTick(); M.phase = "start"; go("plan"); },
+  review: () => { const k = dayNo(), rk = id => id in S.vault ? 0 : S.seen[id].last ? 2 : 1, q = shuffle(dueIds().filter(id => S.seen[id].at !== k)).sort((a, b) => rk(a) - rk(b)).slice(0, 15); q.length ? startRound(q) : go("marathon"); },
+  fresh: () => { const u = unseen(), d = today(); u.length ? startRound(shuffle(u).slice(0, d.n < d.tn ? Math.min(10, d.tn - d.n) : 10)) : go("marathon"); },
+  decide: () => go(dayNo() % 2 ? "sim" : "traps"), mock: () => startRound(mockIds(), true), topic: v => { stopTick(); M.phase = "start"; M.filter = v; go("marathon"); }, fix: () => { M.filter = "vault"; startRound(); },
+  ics: () => download("crane-study-reminder.ics", "text/calendar", ics()), restore: () => $("#file").click(),
+  backup: () => { download("crane-exam-progress.json", "application/json", JSON.stringify(S)); $("#msg").textContent = "حُفظت النسخة في ملفات التنزيل."; },
+  home: () => { if (M.plan && M.phase !== "start") { M.plan = false; return ACT.plan(); } stopTick(); M.sure = false; M.phase = "start"; render(); }, ar: () => { S.tr = !S.tr; save(); render(); },
   pick: v => answer(+v), recall: () => { stopTick(); M.phase = "recall"; render(); }, self: v => answer(-1, v === "1"), next: nextQ,
-  reset: () => { M.sure = !M.sure; if (!M.sure) { const k = { theme: S.theme, tr: S.tr, timer: S.timer }; S = { ...fresh(), ...k }; save(); header(); render(); } },
-  pat: v => { dealTraps(v); render(); }, judge: v => { const t = T.deck[T.i]; T.judged = v; T.right = t.lie === null || (v === "1") === t.lie; if (T.right) { T.ok++; if (t.lie !== null) S.xp += 5; } save(); header(); render(); },
+  reset: () => { M.sure = !M.sure; if (!M.sure) { const k = { theme: S.theme, tr: S.tr, timer: S.timer, exam: S.exam }; S = { ...fresh(), ...k }; save(); header(); render(); } },
+  pat: v => { dealTraps(v); render(); }, judge: v => { didDecision(); const t = T.deck[T.i]; T.judged = v; T.right = t.lie === null || (v === "1") === t.lie; if (T.right) { T.ok++; if (t.lie !== null) S.xp += 5; } save(); header(); render(); },
   tnext: () => { T.i++; T.judged = null; render(); scrollTo(0, 0); },
   scen: v => { openScen(v); render(); scrollTo(0, 0); }, simhome: () => { X = null; render(); }, drill: () => { X.intro = false; render(); scrollTo(0, 0); },
-  step: v => { const c = X.steps[X.i].c[v]; if (c[1]) { X.done = true; if (!X.wrong.length) { X.ok++; S.xp += 5; save(); header(); } } else X.wrong.push(+v); render(); },
+  step: v => { if (!X.wrong.length) didDecision(); const c = X.steps[X.i].c[v]; if (c[1]) { X.done = true; if (!X.wrong.length) { X.ok++; S.xp += 5; save(); header(); } } else X.wrong.push(+v); render(); },
   snext: () => { X.i++; X.wrong = []; X.done = false; if (X.i >= X.steps.length) { const b = S.scen[X.k]; if (!b || X.ok / X.steps.length >= b[0] / b[1]) S.scen[X.k] = [X.ok, X.steps.length]; save(); } render(); scrollTo(0, 0); },
   cover: () => { cover = !cover; render(); }, peek: (v, el) => el.classList.remove("cov"),
   theme: () => { S.theme = S.theme === "dark" ? "light" : "dark"; save(); header(); }
 };
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-tab]"); if (t) { M.sure = false; tab = t.dataset.tab; render(); scrollTo(0, 0); return; }
+  const t = e.target.closest("[data-tab]"); if (t) { M.sure = false; note = ""; go(t.dataset.tab); return; }
   const b = e.target.closest("[data-act]"); if (b && !b.disabled) { if (b.dataset.act !== "reset") M.sure = false; ACT[b.dataset.act](b.dataset.v, b); }
 });
-document.addEventListener("input", e => { if (e.target.id === "mw") mo.w = +e.target.value; else if (e.target.id === "mr") mo.r = +e.target.value; else return; $("#mo").innerHTML = momentRead(); });
+document.addEventListener("change", e => {
+  if (e.target.id === "exam" && e.target.value) { S.exam = e.target.value; today(true); save(); header(); render(); }
+  if (e.target.id === "file" && e.target.files[0]) e.target.files[0].text().then(t => {
+    const o = JSON.parse(t); if (!o || typeof o.seen !== "object" || !o.seen) throw 0;
+    const n = clean(o), old = Object.keys(S.seen).length, now = Object.keys(n.seen).length;
+    if (now < old && !confirm(`في النسخة ${now} سؤالاً مُجاباً، وعلى هذا الجهاز ${old}. هل تستبدل تقدم هذا الجهاز؟`)) return;
+    S = n; note = "استُرجع التقدم من النسخة."; save(); header(); render();
+  }).catch(() => { $("#msg").textContent = "تعذّرت قراءة الملف. اختر ملف crane-exam-progress.json الذي حفظته من هنا."; });
+});
+document.addEventListener("input", e => { if (e.target.id === "find") { query = e.target.value; $("#results").innerHTML = refBody(); return; } if (e.target.id === "mw") mo.w = +e.target.value; else if (e.target.id === "mr") mo.r = +e.target.value; else return; $("#mo").innerHTML = momentRead(); });
 document.addEventListener("keydown", e => { if (tab !== "marathon" || M.phase !== "ask" || !M.opts || e.ctrlKey || e.metaKey) return; const i = +e.key - 1; if (i >= 0 && i < M.opts.length) answer(i); });
-document.addEventListener("visibilitychange", () => { if (!document.hidden) header(); }); // عدد الأيام الباقية بعد منتصف الليل
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { header(); if (tab === "plan" && S.day?.k !== dayNo()) render(); } }); // عدد الأيام الباقية بعد منتصف الليل
 header(); render();
 /* العمل دون إنترنت بعد أول فتح (sw.js) */
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});

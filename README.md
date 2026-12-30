@@ -3,4 +3,4 @@ Interactive Hebrew–Arabic exam trainer for Israeli tower crane operators (עג
 
 **App:** https://yara-hneif.github.io/agoranai-exam-trainer/
 
-Everything is in `index.html`: the original questions are in `QUESTIONS_DB`, the added ones in `EXTRA` (each linked to a law section or official source through `SOURCES`), the answer choices in `OPTIONS`, and the source notes in `NOTES`. `sw.js` keeps the app working offline. Progress is saved only in the visitor's browser.
+Everything is in `index.html`: the original questions are in `QUESTIONS_DB`, the added ones in `EXTRA` (each linked to a law section or official source through `SOURCES`), the answer choices in `OPTIONS`, and the source notes in `NOTES`. `sw.js` keeps the app working offline. `SITUATIONS` (the work reference) only points at existing question ids, so it never adds a rule without a source. The daily plan, spaced review and mock exam are in `today`, `record` and `mockIds`. Progress is saved only in the visitor's browser (key `agoran-exam-v1`); it can be exported and restored from the plan tab.
