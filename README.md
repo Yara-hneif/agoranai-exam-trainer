@@ -46,6 +46,7 @@ Plain HTML, CSS and JavaScript, with no framework, build step or runtime depende
 | --- | --- |
 | `index.html` | The whole app: questions, screens, styles and logic |
 | `sw.js` | Offline support |
+| `pack.bin` | Optional encrypted text pack. The app works the same without it |
 | `audio/` | Hebrew recordings, with a [guide](audio/README.md) to how they are made |
 | `docs/screenshots/` | Images used on this page |
 

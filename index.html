@@ -75,6 +75,10 @@ nav.tabs button{flex:1;padding:.45rem .1rem;font-size:.82rem;line-height:1.3;col
 .hold{border:2px solid var(--amb);border-radius:12px;padding:1rem;margin-bottom:1rem;display:grid;gap:.75rem}.plain{background:var(--pan);border-inline-start:3px solid var(--amb);padding:.5rem .75rem;margin-bottom:.75rem;font-size:.95rem}.gloss{display:grid;gap:.4rem}.gloss li{display:grid;grid-template-columns:minmax(5.5rem,auto) 1fr;gap:.75rem;font-size:.95rem}
 .hold h2{font-weight:700;font-size:1.15rem}
 summary>.block[lang=he]{display:inline}.hsub{display:block;font-size:.85em;font-weight:600;color:var(--dim);line-height:1.35}.exp{display:block;margin-top:.35rem;font-size:.95rem;font-weight:400}.law{margin:.5rem 0}.law summary{cursor:pointer;font-weight:600;padding:.4rem 0}.law blockquote{border-inline-start:3px solid var(--amb);padding-inline-start:.75rem;margin-bottom:.6rem}
+.luv{color:var(--rose);font-size:.98rem;font-weight:500;line-height:1.5}.luv.line{margin-top:1rem;text-align:center}.luvcard{border-inline-start:4px solid var(--rose);background:var(--pan);border-radius:12px;padding:.9rem 1rem;margin-bottom:1.25rem}.luvcard b{display:block;font-size:1.15rem;margin-bottom:.25rem}.luvcard .chip{margin-top:.6rem}
+:root{--rose:#ff9db4}[data-theme=light]{--rose:#a81f4b}.pic .heart{fill:#ff6f91}.pic .heart+text{fill:#2a0610}.pic.hot .heart{fill:var(--bd)}
+#letter{position:fixed;inset:0;z-index:80;overflow:auto;background:var(--bg);display:grid;place-items:center;padding:1.5rem}#letter[hidden]{display:none}#letter>div{max-width:30rem;width:100%}#letter h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin:1rem 0}#letter p{white-space:pre-line;font-size:1.1rem;line-height:1.8;margin-bottom:.8rem}
+.fly{position:fixed;bottom:15%;z-index:70;font-size:1.8rem;pointer-events:none;opacity:0;animation:fly 1.8s ease-out}@keyframes fly{15%{opacity:1}to{transform:translateY(-60vh) rotate(20deg);opacity:0}}@media(prefers-reduced-motion:reduce){.fly{display:none}}
 .hear::before{content:"🔊 "}.hear.on{background:var(--amb);color:var(--on);box-shadow:none}.hear.on::before{content:"⏹ "}
 #voice{position:fixed;inset-inline:.6rem;top:calc(.6rem + env(safe-area-inset-top));z-index:60;background:var(--pan);border:2px solid var(--amb);border-radius:12px;padding:.9rem 1rem;max-width:36rem;margin:auto;box-shadow:0 10px 30px #0006}#voice[hidden]{display:none}
 /* أثناء السؤال: رأس مختصر كي تظهر الخيارات كلها */
@@ -95,9 +99,10 @@ summary>.block[lang=he]{display:inline}.hsub{display:block;font-size:.85em;font-
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap flex flex-wrap items-center justify-between gap-x-4 py-2"><div><b class="text-lg" lang="he">מבחן עגורנאי צריח</b><div class="text-sm">امتحان مشغّل الرافعة البرجية</div><div id="days" class="text-sm dim"></div></div><div class="flex items-center gap-3"><div id="stats"></div><button id="theme" data-act="theme" class="w-11" aria-label="تبديل الوضع الفاتح والداكن"></button></div></div></header>
+<header class="top"><div class="wrap flex flex-wrap items-center justify-between gap-x-4 py-2"><div><b class="text-lg" lang="he">מבחן עגורנאי צריח</b><div class="text-sm" id="sub">امتحان مشغّل الرافعة البرجية</div><div id="days" class="text-sm dim"></div></div><div class="flex items-center gap-3"><div id="stats"></div><button id="luvbtn" data-act="luvoff" class="w-11" hidden></button><button id="theme" data-act="theme" class="w-11" aria-label="تبديل الوضع الفاتح والداكن"></button></div></div></header>
 <main id="app" class="wrap pt-5"></main>
 <div id="voice" role="status" hidden></div>
+<div id="letter" role="dialog" aria-modal="true" hidden></div>
 <nav class="tabs" aria-label="أوضاع اللعب"><div class="wrap flex" style="padding-inline:0">
 <button data-tab="plan"><span>🎯</span>خطتي</button>
 <button data-tab="marathon"><span>⚡</span>الأسئلة<i id="vb" class="not-italic" hidden></i></button>
@@ -714,6 +719,10 @@ const STEP_AR = {"התסקיר פג אתמול": "التقرير انتهى أم
    HE: ترجمة نصوص الواجهة (المفتاح هو النص العربي كما يظهر في الشاشة). أي نص عربي جديد يحتاج سطراً هنا.
    NOTES_HE وPLAIN_HE وWHY_HE بحسب رقم السؤال، وGLOSS_HE وSCEN_HE بترتيب GLOSS وSCENARIOS. */
 const HE = {
+ "رمز خاص": "קוד מיוחד",
+ "إذا وصلك رابط أو رمز خاص، فالصقه هنا": "קיבלתם קישור או קוד מיוחד? הדביקו אותו כאן",
+ "الرمز غير صحيح، أو لا يوجد إنترنت. تأكد منه وجرّب من جديد": "הקוד שגוי או שאין אינטרנט. בדקו ונסו שוב",
+ "لم يفتح الرابط الخاص. تأكد من الإنترنت وافتحه مرة أخرى": "הקישור המיוחד לא נפתח. בדקו את האינטרנט ופתחו אותו שוב",
  "امتحان مشغّل الرافعة البرجية": "מבחן למפעילי עגורן צריח",
  "تبديل الوضع الفاتح والداكن": "מעבר בין מצב בהיר לכהה",
  "أوضاع اللعب": "אזורי האפליקציה",
@@ -1825,6 +1834,7 @@ function header() {
   $("#days").innerHTML = d > 2 ? `باقي <b>${d}</b> ${d > 10 ? "يوماً" : "أيام"} للامتحان` : d === 2 ? "باقي <b>يومان</b> للامتحان" : d === 1 ? "الامتحان <b>غداً</b>" : d === 0 ? "الامتحان <b>اليوم</b>. بالتوفيق!" : "وضع المراجعة";
   const m = [...DB.keys()].filter(mastered).length;
   $("#stats").innerHTML = `<span title="إجابات صحيحة متتالية">🔥 <b>${S.streak}</b></span><span title="نقاط"><b>${S.xp}</b> XP</span><span title="أسئلة متقنة">✅ <b>${L(m + "/" + DB.size)}</b></span>`;
+  packHeader();
   $("#theme").textContent = S.theme === "dark" ? "☀️" : "🌙";
   document.documentElement.dataset.theme = S.theme; document.documentElement.dataset.skin = S.skin; document.documentElement.lang = S.lang || "ar";
   const v = vaultIds().length; $("#vb").textContent = v || ""; $("#vb").hidden = !v;
@@ -1836,7 +1846,7 @@ function crane(inner = "", h = 150) {
   let mast = `M300 40V${h}M318 40V${h}`; for (let y = 48; y < h - 8; y += 16) mast += `M300 ${y}L318 ${y + 16}M318 ${y}L300 ${y + 16}`;
   return `<path class="steel" d="${lattice(20, 300, 28, 40, 20)}${lattice(318, 352, 30, 40, 3)}"/><path class="steel" d="${mast}M300 28L309 8L318 28M309 8L90 28M309 8L350 30"/><rect class="cw" x="334" y="40" width="18" height="17"/><rect class="cab" x="283" y="42" width="15" height="14"/>${inner}`;
 }
-const load = (x, len, txt, cls = "") => `<g class="load ${cls}" transform="translate(${x} 0)"><rect class="trolley" x="-8" y="40" width="16" height="5"/><path class="rope" d="M0 45V${45 + len}"/><rect class="box" x="-17" y="${45 + len}" width="34" height="22"/><text x="0" y="${61 + len}" text-anchor="middle">${txt}</text></g>`;
+const load = (x, len, txt, cls = "") => `<g class="load ${cls}" transform="translate(${x} 0)"><rect class="trolley" x="-8" y="40" width="16" height="5"/><path class="rope" d="M0 45V${45 + len}"/>${packOn() ? `<path class="heart" transform="translate(0 ${42 + len})" d="M0 34C-34 14-20-6 0 7 20-6 34 14 0 34Z"/>` : `<rect class="box" x="-17" y="${45 + len}" width="34" height="22"/>`}<text x="0" y="${61 + len}" text-anchor="middle">${txt}</text></g>`;
 const picture = k => {
   const w = (b, h = 130) => `<svg class="pic" viewBox="0 0 360 ${h}" role="img" aria-hidden="true">${b}</svg>`;
   if (k === "ab") return w(crane(load(262, 26, "A", "a") + load(38, 26, "B", "b"), 130));
@@ -1879,8 +1889,8 @@ function setTimer(n) { // أثناء السؤال يبدأ العدّ من جد�
 const secsChips = () => `<div class="flex flex-wrap gap-2">${SECS.map(([n, t]) => `<button class="chip" data-act="secs" data-v="${n}" aria-pressed="${S.timer && S.secs === n}">${t}</button>`).join("")}<button class="chip" data-act="timer" data-v="off" aria-pressed="${!S.timer}">بدون مؤقت</button></div>`;
 function holdHtml() {
   const press = M.mode === "press";
-  if (M.pause === "time") return `<div id="hold" class="hold" role="status"><h2>انتهى الوقت</h2><p>${press ? "هل شغلك أحد؟ خذ سؤالاً آخر دون أن تخسر فرصة." : "لم يُحسب خطأ. أجب الآن على مهلك، أو اكشف الجواب."}</p>${press ? `<button class="btn" data-act="swap">كنت مشغولاً، سؤال آخر</button><button class="btn ghost" data-act="giveup">لم أعرف، اكشف الجواب</button>` : `<button class="btn ghost" data-act="giveup">لا أعرف، اكشف الجواب</button>`}</div>`;
-  return `<div id="hold" class="hold" role="status"><h2>المؤقت متوقف</h2><p>${M.pause === "away" ? "أوقفناه لأنك خرجت من السؤال. " : ""}${press ? "السؤال مخفي حتى تتابع." : "خذ وقتك. يمكنك الإجابة والمؤقت متوقف."}</p><button class="btn" data-act="resume">▶ متابعة، بقي ${Math.ceil(M.left)} ث</button>${press ? "" : `<p class="dim text-sm">مدة كل سؤال:</p>${secsChips()}`}</div>`;
+  if (M.pause === "time") return `<div id="hold" class="hold" role="status"><h2>انتهى الوقت</h2>${luv("time", M.id + "." + M.queue.length)}<p>${press ? "هل شغلك أحد؟ خذ سؤالاً آخر دون أن تخسر فرصة." : "لم يُحسب خطأ. أجب الآن على مهلك، أو اكشف الجواب."}</p>${press ? `<button class="btn" data-act="swap">كنت مشغولاً، سؤال آخر</button><button class="btn ghost" data-act="giveup">لم أعرف، اكشف الجواب</button>` : `<button class="btn ghost" data-act="giveup">لا أعرف، اكشف الجواب</button>`}</div>`;
+  return `<div id="hold" class="hold" role="status"><h2>المؤقت متوقف</h2>${luv("back", M.id + "." + M.queue.length)}<p>${M.pause === "away" ? "أوقفناه لأنك خرجت من السؤال. " : ""}${press ? "السؤال مخفي حتى تتابع." : "خذ وقتك. يمكنك الإجابة والمؤقت متوقف."}</p><button class="btn" data-act="resume">▶ متابعة، بقي ${Math.ceil(M.left)} ث</button>${press ? "" : `<p class="dim text-sm">مدة كل سؤال:</p>${secsChips()}`}</div>`;
 }
 function runTimer() {
   stopTick(); if (!timed() || M.phase !== "ask" || M.pause) return;
@@ -1919,7 +1929,7 @@ function answer(i, self) {
     const g = 10 + (timed() ? Math.ceil(M.left / 3) : 0) + Math.min(S.streak, 10); S.xp += g; M.gained += g; M.msg = `+${g} XP`;
     if (id in S.vault) { if (++S.vault[id] >= 2) { delete S.vault[id]; M.freed++; M.msg += "، خرج من الخزنة 🔓"; } else M.msg += "، بقيت إجابة صحيحة واحدة في جولة قادمة ليخرج من الخزنة"; }
   } else { S.streak = 0; S.vault[id] = 0; M.msg = again() ? "دخل خزنة الأخطاء. سيعود مرة واحدة لاحقاً في هذه الجولة" : resting(id) ? "أخطأت فيه 3 مرات اليوم، فسيرتاح حتى الغد. اقرأ الجواب واسمعه الآن بهدوء" : "بقي في خزنة الأخطاء. سيعود في جولة قادمة"; }
-  save(); header(); render();
+  save(); header(); render(); if (ok && S.streak && S.streak % 5 === 0) hearts();
   const f = $("#fb"); if (f) { f.focus({ preventScroll: true }); f.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
 }
 function vMarathon() {
@@ -1940,8 +1950,8 @@ function vMarathon() {
   if (M.phase === "end") {
     const f = Object.values(M.first), ok = f.filter(Boolean).length;
     if (M.mock) return mockResult(ok, f.length);
-    if (M.mode === "press") return `<h1 class="h1">وضع الضغط</h1><p class="score">${M.run}</p><p class="mb-1">إجابة صحيحة قبل ثلاثة أخطاء</p><p class="dim mb-6">${M.run && M.run >= S.press ? "هذا أفضل رقم لك." : `أفضل رقم لك: ${S.press}`}</p><button class="btn big" data-act="press">حاول كسر الرقم</button>${vaultIds().length ? `<button class="btn ghost mt-3" data-act="fix">تدرّب على أخطائك</button>` : ""}<button class="btn ghost mt-3" data-act="plan">العودة إلى خطتي</button>`;
-    return `<h1 class="h1">انتهت الجولة</h1><p class="score">${L(ok + "/" + f.length)}</p><p class="mb-1">صحيحة من أول محاولة</p><p class="dim mb-6">${L("+" + M.gained)} XP. أفضل سلسلة: ${S.best}. في الخزنة الآن: ${vaultIds().length}</p>
+    if (M.mode === "press") return `<h1 class="h1">وضع الضغط</h1><p class="score">${M.run}</p><p class="mb-1">إجابة صحيحة قبل ثلاثة أخطاء</p>${endLuv(M.run >= 10 ? 1 : .6)}<p class="dim mb-6">${M.run && M.run >= S.press ? "هذا أفضل رقم لك." : `أفضل رقم لك: ${S.press}`}</p><button class="btn big" data-act="press">حاول كسر الرقم</button>${vaultIds().length ? `<button class="btn ghost mt-3" data-act="fix">تدرّب على أخطائك</button>` : ""}<button class="btn ghost mt-3" data-act="plan">العودة إلى خطتي</button>`;
+    return `<h1 class="h1">انتهت الجولة</h1><p class="score">${L(ok + "/" + f.length)}</p><p class="mb-1">صحيحة من أول محاولة</p>${endLuv(ok / f.length)}<p class="dim mb-6">${L("+" + M.gained)} XP. أفضل سلسلة: ${S.best}. في الخزنة الآن: ${vaultIds().length}</p>
     ${M.plan ? `<button class="btn big" data-act="plan">العودة إلى خطتي</button>` : `<button class="btn big" data-act="start">جولة جديدة</button><button class="btn ghost mt-3" data-act="home">تغيير الموضوع</button>`}`;
   }
   const q = DB.get(M.id), fb = M.phase === "fb";
@@ -1957,10 +1967,11 @@ function vMarathon() {
   else body = "";
   return `<div class="flex justify-between items-center text-sm mb-1"><span class="dim"><span lang="he">${esc(q.category)}</span>${ar(CAT_AR[q.category])}</span><span class="dim">${M.mode === "press" ? `<span aria-label="بقيت ${M.lives} فرص">${"❤️".repeat(M.lives)}</span> ${M.run} صحيحة` : `باقي ${M.queue.length + (fb ? 0 : 1)}`}</span><button class="link" data-act="home">إنهاء</button></div>
   ${timed() ? `<svg id="jib" class="pic" viewBox="0 0 360 92" role="img" aria-label="المؤقت"><rect class="danger" x="20" y="24" width="60" height="20"/>${crane(load(262 - (1 - M.left / M.secs) * 224, 14, Math.ceil(M.left)), 92)}</svg>` : ""}
+  ${fb || M.pause ? "" : luv("ask", M.id + "." + M.queue.length, "mt-2 text-center")}
   <div class="flex justify-between items-center mt-2 mb-2"><span class="tag"><span lang="he">שאלת מבחן</span> <span class="aronly">سؤال امتحان</span></span><button class="chip aronly" data-act="ar" aria-pressed="${S.tr}">${S.tr ? "إخفاء العربية" : "شرح بالعربية"}</button></div>
   ${!fb && M.phase === "ask" && !M.pause ? timed() ? `<button class="chip mb-3" data-act="pause">⏸ إيقاف المؤقت</button>` : !M.mock && M.mode !== "oral" ? `<button class="chip mb-3" data-act="timer">⏱ تشغيل المؤقت</button>` : "" : ""}${M.help && M.phase === "ask" ? helpHtml() : M.pause ? holdHtml() : ""}${M.pause && M.mode === "press" ? "" : `
   <h1 class="q" lang="he">${fmt(q.q_he)}</h1>${S.tr ? `<p class="qar">${fmt(q.q_ar)}</p>` : ""}${fb ? "" : plainHtml(M.id)}<div class="flex flex-wrap gap-2 mb-3">${hear("q" + M.id, "اسمع السؤال")}${M.opts && !fb ? hear("c" + M.id, "مع الخيارات") : ""}${M.phase === "ask" && M.mode !== "press" && !M.help ? `<button class="chip" data-act="unclear">❓ لم أفهم السؤال</button>` : ""}</div>${body}`}
-  ${fb ? `<div id="fb" tabindex="-1" role="status" class="fb ${M.ok ? "good" : "bad"}"><h2>${M.ok ? "صحيح" : M.pick === -1 && M.opts ? "انتهى الوقت" : "خطأ"}</h2><p class="dim">${M.msg}</p>${M.mode === "twins" ? twinTable(M.id) : ""}${answerHtml(q)}</div><div class="stick"><button class="btn big" data-act="next">${M.queue.length ? "السؤال التالي" : "عرض النتيجة"}</button></div>` : ""}`;
+  ${fb ? `<div id="fb" tabindex="-1" role="status" class="fb ${M.ok ? "good" : "bad"}"><h2>${M.ok ? "صحيح" : M.pick === -1 && M.opts ? "انتهى الوقت" : "خطأ"}</h2><p class="dim">${M.msg}</p>${luv(!M.ok ? "wrong" : /🔓/.test(M.msg) ? "free" : S.streak && S.streak % 5 === 0 ? "streak" : "right", M.id + "." + M.queue.length, "mt-2")}${M.mode === "twins" ? twinTable(M.id) : ""}${answerHtml(q)}</div><div class="stick"><button class="btn big" data-act="next">${M.queue.length ? "السؤال التالي" : "عرض النتيجة"}</button></div>` : ""}`;
 }
 
 /* ═══ 📝 الامتحان التجريبي ═══ */
@@ -1971,7 +1982,7 @@ function mockIds() { // عيّنة موزّعة على المواضيع بحسب
 }
 function mockResult(ok, n) {
   const bad = Object.keys(M.first).filter(id => !M.first[id]), pass = ok / n >= PASS;
-  return `<h1 class="h1">نتيجة الامتحان التجريبي</h1><p class="score">${L(ok + "/" + n)}</p><p class="mb-1">${Math.round(ok / n * 100)}%، ${pass ? "تبلغ" : "دون"} علامة النجاح ${PASS * 100}</p>
+  return `<h1 class="h1">نتيجة الامتحان التجريبي</h1><p class="score">${L(ok + "/" + n)}</p><p class="mb-1">${Math.round(ok / n * 100)}%، ${pass ? "تبلغ" : "دون"} علامة النجاح ${PASS * 100}</p>${endLuv(ok / n)}
   <p class="dim mb-6">${bad.length ? "الأسئلة التي أخطأت فيها دخلت خزنة الأخطاء، وهذه إجاباتها:" : "كل الإجابات صحيحة."}</p>
   ${bad.map(id => entry(id)).join("")}
   ${bad.length ? `<button class="btn big mt-6" data-act="fix">تدرّب على أخطائك</button>` : ""}<button class="btn ghost mt-3" data-act="plan">العودة إلى خطتي</button>`;
@@ -2069,6 +2080,51 @@ function sendUnclear() {
 let sent = "";
 const unclearHtml = () => { const n = Object.keys(S.unclear).length; return n ? `<section class="hold" style="margin-top:1.5rem"><h2>أسئلة لم تفهمها: ${n}</h2><p>أرسلها في واتساب أو أي رسالة، لنوضّح صياغتها.</p><button class="btn" data-act="sendunclear">إرسال القائمة</button><button class="link" data-act="clearunclear">مسح القائمة</button><p role="status" class="dim text-sm">${sent}</p></section>` : ""; };
 
+/* ═══ 🔐 حزمة رسائل اختيارية ═══
+   pack.bin ملف رسائل مشفّر (AES-GCM). لا يفتحه إلا رابط خاص ينتهي بـ #g=المفتاح، والمفتاح ليس في المستودع. بدونه يعمل التطبيق كالمعتاد.
+   PS محفوظ منفصلاً عن التقدم، فلا يدخل في النسخة الاحتياطية: k المفتاح، p الملف المشفّر للعمل دون إنترنت، off إخفاء، open رسالة البداية فُتحت، n آخر الرسائل التي ظهرت. */
+const PACK_KEY = "agoran-exam-pack", slot = {};
+let P = null, PS = { k: "", p: "", off: false, open: false, n: {} };
+try { const o = JSON.parse(localStorage.getItem(PACK_KEY) || "{}"); PS = { k: String(o.k || ""), p: String(o.p || ""), off: o.off === true, open: o.open === true, n: o.n && typeof o.n === "object" ? o.n : {} }; } catch (e) {}
+const packSave = () => { try { localStorage.setItem(PACK_KEY, JSON.stringify(PS)); } catch (e) {} };
+function packOn() { return !!P && !PS.off; }
+async function unseal(k, b64) {
+  const raw = Uint8Array.from(atob(k.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)), d = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: d.slice(0, 12) }, key, d.slice(12))));
+}
+async function packOpen(k) { // يجلب أحدث ملف ويفتحه. الخطأ لا يمسّ حزمة مفتوحة
+  try {
+    const x = await fetch("pack.bin"); if (!x.ok) return false;
+    const b = btoa(Array.from(new Uint8Array(await x.arrayBuffer()), c => String.fromCharCode(c)).join("")), m = await unseal(k, b);
+    if (k !== PS.k) { PS.open = false; PS.off = false; PS.n = {}; } P = m; PS.k = k; PS.p = b; packSave(); return true;
+  } catch (e) { return false; }
+}
+async function packStart() {
+  const k = location.hash.match(/^#g=([\w-]+)$/)?.[1]; if (k) history.replaceState(null, "", location.pathname + location.search);
+  if (PS.k && PS.p) try { P = await unseal(PS.k, PS.p); header(); if (!busy()) render(); } catch (e) {}
+  if (k) { if (await packOpen(k)) { header(); if (!busy()) render(); } else if (!P) box("<p>لم يفتح الرابط الخاص. تأكد من الإنترنت وافتحه مرة أخرى.</p>"); } else if (PS.k) packOpen(PS.k);
+  if (P && !PS.open) packLetter();
+}
+/* رسالة من مجموعة: لا تتكرر حتى يظهر معظم المجموعة، وتبقى ثابتة ما دام key نفسه */
+function pick1(cat, key) {
+  const a = P[cat]; if (!a?.length) return ""; if (slot[cat]?.key === key) return slot[cat].t;
+  const seen = (Array.isArray(PS.n[cat]) ? PS.n[cat] : []).slice(-Math.floor(a.length * .8)), free = a.map((_, i) => i).filter(i => !seen.includes(i)), i = free.length ? free[Math.random() * free.length | 0] : 0;
+  PS.n[cat] = [...seen, i]; packSave(); const t = a[i].replace("{n}", () => P.name?.[Math.random() * P.name.length | 0] || ""); slot[cat] = { key, t }; return t;
+}
+const luv = (cat, key, c = "line") => { const t = packOn() && pick1(cat, key); return t ? `<p class="luv keep ${c}" lang="ar">${esc(t)}</p>` : ""; };
+const endLuv = x => luv(x >= .8 ? "endgood" : x >= .5 ? "endmid" : "endlow", "e" + S.xp, "my-3");
+function packCard(all, left) {
+  if (!packOn()) return ""; const h = new Date().getHours(), k = dayNo(), g = h < 5 ? "night" : h < 12 ? "morning" : h < 17 ? "noon" : h < 22 ? "evening" : "night";
+  const cat = left < 0 ? "after" : left <= 2 ? "d" + left : all ? "alldone" : "day";   return `<section class="luvcard keep" lang="ar"><b>${esc(pick1(g, k))}</b><p>${esc(pick1(slot.more ? "day" : cat, k + "." + (slot.more || 0)))}</p><p class="luv">${esc(pick1("sig", k + "." + (slot.more || 0)))}</p><button class="chip" data-act="luvmore">${esc(P.more[0])}</button></section>`;
+}
+function packHeader() {
+  const b = $("#luvbtn"); b.hidden = !P; if (P) { b.textContent = PS.off ? "🤍" : "💛"; b.setAttribute("aria-label", PS.off ? P.show[0] : P.hide[0]); b.setAttribute("aria-pressed", !PS.off); }
+  const e = $("#sub"); e.dataset.t ||= e.textContent; e.textContent = packOn() ? P.head[0] : e.dataset.t; e.classList.toggle("keep", packOn());
+}
+function packLetter() { const e = $("#letter"); e.innerHTML = `<div class="keep" lang="ar"><svg class="pic" viewBox="0 0 360 130" aria-hidden="true">${crane(load(120, 30, ""), 130)}</svg><h1>${esc(P.title[0])}</h1>${P.letter.map(x => `<p>${esc(x)}</p>`).join("")}<button class="btn big" data-act="letterok">${esc(P.open[0])}</button></div>`; e.hidden = false; $("#letter button").focus({ preventScroll: true }); }
+function hearts() { if (!packOn()) return; for (let i = 0; i < 9; i++) { const e = document.createElement("span"); e.className = "fly"; e.ariaHidden = "true"; e.textContent = ["💛", "😘", "❤️", "🏗️"][i % 4]; e.style.cssText = `inset-inline-start:${5 + i * 10}%;animation-delay:${i * 90}ms`; document.body.append(e); setTimeout(() => e.remove(), 3000); } }
+
 /* ═══ 🔊 الصوت ═══
    لكل جملة عبرية تسجيل في مجلد audio، اسمه بصمة نص الجملة، فلا حاجة إلى صوت عبري في الهاتف. وإن غاب التسجيل نجرّب صوت الهاتف. */
 const heVoice = () => "speechSynthesis" in window ? speechSynthesis.getVoices().find(v => /^(he|iw)/i.test(v.lang)) : null;
@@ -2165,7 +2221,7 @@ function vOral() {
     <div class="flex justify-between items-center mb-3"><span class="tag">الممتحن يسأل</span>${hear("o" + O.i, "اسمع السؤال")}</div><h1 class="q" lang="he">${c.q[0]}</h1>
     ${O.open ? `<p class="qar">${c.q[1]}</p><p class="dim">علّم كل نقطة ذكرتها فعلاً:</p><div class="pts">${c.p.map((x, i) => `<label><input type="checkbox" data-pt="${i}" ${O.on.has(i) ? "checked" : ""}><span><span lang="he" class="font-bold">${x[0]}</span><span class="ar">${x[1]}</span></span></label>`).join("")}</div>
     ${sayBtn("p" + O.i)}${followHtml(c.k)}<p class="note mt-4"><small>نموذج للتدريب من ملفات الدراسة، وليس إجابة رسمية. ${c.s.map(k => `<a href="${ORAL_SRC[k][1]}" target="_blank" rel="noopener">${ORAL_SRC[k][0]}</a>`).join("، ")}</small></p><div class="stick"><button class="btn big" data-act="oralnext"><span id="cnt">${n}</span> من ${c.p.length}، التالي</button></div>`
-    : `${O.tr ? `<p class="qar">${c.q[1]}</p>` : `<button class="link mb-3 aronly" data-act="oraltr">لم أفهم السؤال، أظهر العربية</button>`}<p class="mb-4">أجب بصوت عالٍ وبالعبرية، كأن الممتحن أمامك. حاول أن تذكر ${c.p.length} نقاط.</p><button class="btn big" data-act="oralopen">انتهيت، قارن إجابتي</button>`}`;
+    : `${O.tr ? `<p class="qar">${c.q[1]}</p>` : `<button class="link mb-3 aronly" data-act="oraltr">لم أفهم السؤال، أظهر العربية</button>`}<p class="mb-4">أجب بصوت عالٍ وبالعبرية، كأن الممتحن أمامك. حاول أن تذكر ${c.p.length} نقاط.</p><button class="btn big" data-act="oralopen">انتهيت، قارن إجابتي</button>${luv("oral", "o" + O.i)}`}`;
   }
   const d = ORAL.filter(c => S.oral[c.k]).length;
   return `<h1 class="h1">أسئلة الممتحن</h1><p class="dim mb-4">الامتحان يبدأ شفهياً وبالعبرية، ومن لا ينجح لا يصعد إلى الرافعة. تدرّب على الإجابة بصوتك، لا على اختيار جواب.</p><div class="mb-4">${talkBtn()}<p class="dim text-sm mt-2">التطبيق يسأل بصوته، تجيب أنت بصوتك، ثم تسمع الجواب النموذجي.</p></div>
@@ -2222,7 +2278,7 @@ function vFinal() {
     <button class="btn big mt-4" data-act="finalgo">ادخل إلى الممتحن</button><button class="btn ghost mt-3" data-act="stage2">تدرّب على العملي فقط</button><h2 class="h2">جمل تنقذك بالعبرية</h2>${phrasesHtml()}<button class="btn ghost mt-3" data-act="plan">العودة إلى خطتي</button>`; }
   if (F.end) {
     const bad = F.res.filter(r => r.v < 1), one = F.st === 1;
-    return `<h1 class="h1">${one ? "نتيجة الشفهي" : "نتيجة العملي"}</h1><p class="score">${F["s" + F.st]}</p><p class="verdict ${F.pass ? "good" : "bad"}">${F.pass ? (one ? "نجحت. اصعد إلى الرافعة" : F.p1 ? "نجحت في المرحلتين" : "نجحت في العملي") : F.fail ? "لم تنجح: نقطة سلامة ناقصة" : "لم تنجح: العلامة دون 70"}</p>
+    return `<h1 class="h1">${one ? "نتيجة الشفهي" : "نتيجة العملي"}</h1><p class="score">${F["s" + F.st]}</p><p class="verdict ${F.pass ? "good" : "bad"}">${F.pass ? (one ? "نجحت. اصعد إلى الرافعة" : F.p1 ? "نجحت في المرحلتين" : "نجحت في العملي") : F.fail ? "لم تنجح: نقطة سلامة ناقصة" : "لم تنجح: العلامة دون 70"}</p>${luv(F.pass ? "pass" : "fail", "f" + F.st, "mb-3")}
     ${!F.pass && one ? `<p class="mb-3">في الامتحان الحقيقي يتوقف الأمر هنا. راجع النقاط، ثم أعد المحاولة.</p>` : ""}
     ${one && F.pass ? `<button class="btn big mb-3" data-act="stage2">ابدأ العملي</button>` : `<button class="btn big mb-3" data-act="${one || F.p1 ? "finalgo" : "stage2"}">أعد المحاولة</button>`}
     ${bad.length ? `<h2 class="h2">راجع هذه</h2>${bad.map(r => r.x.id ? `${r.miss ? `<p class="crit mt-3">سؤال سلامة</p>` : ""}${entry(r.x.id)}` : `<details class="sit"><summary><span lang="he">${r.x.c.q[0]}</span><span class="ar">${r.x.c.q[1]}</span></summary><ul class="nos facts">${r.x.c.p.map(y => `<li><span><span lang="he" class="font-bold">${y[0]}</span><span class="ar">${y[1]}</span>${y[2] ? `<span class="crit">نقطة سلامة</span>` : ""}</span></li>`).join("")}</ul></details>`).join("")}` : ""}
@@ -2232,7 +2288,7 @@ function vFinal() {
   return `<div class="flex justify-between items-center text-sm mb-2"><span class="dim">${F.st === 1 ? "المرحلة 1: شفهي" : "المرحلة 2: عملي"}، ${F.i + 1} من ${F.list.length}</span><button class="link" data-act="finalend">إنهاء</button></div>${barHtml(F.i, F.list.length)}
   <div class="flex justify-between items-center mt-3 mb-3"><span class="tag">${F.st === 1 ? "الممتحن يسأل" : "على الرافعة"}</span>${hear(finalKey(), "اسمع السؤال")}</div><h1 class="q" lang="he">${he}</h1>
   ${F.open || F.tr ? `<p class="qar">${arq}</p>` : `<button class="link mb-3 aronly" data-act="ftr">لم أفهم السؤال، أظهر العربية</button>`}
-  ${!F.open ? `${c?.n ? `<p class="note warn mb-4">${two(c.n)}</p>` : ""}<p class="mb-4">${F.st === 1 ? "أجب بصوت عالٍ وبالعبرية." : "قل بصوت عالٍ ماذا ستفعل، بالترتيب."}</p><button class="btn big" data-act="fopen">انتهيت، قارن إجابتي</button>`
+  ${!F.open ? `${c?.n ? `<p class="note warn mb-4">${two(c.n)}</p>` : ""}<p class="mb-4">${F.st === 1 ? "أجب بصوت عالٍ وبالعبرية." : "قل بصوت عالٍ ماذا ستفعل، بالترتيب."}</p><button class="btn big" data-act="fopen">انتهيت، قارن إجابتي</button>${luv(F.i % 2 ? "ask" : "oral", "f" + F.st + F.i)}`
    : q ? `${isSafety(x.id) ? `<p class="crit">سؤال سلامة</p>` : ""}${shortHtml(q)}<details class="det"><summary>الجواب الكامل والمصدر</summary>${answerHtml(q, !isConflict(q.id))}</details><p class="mt-4 mb-2 font-bold">كيف كانت إجابتك؟</p><div class="three"><button class="btn goodb" data-act="fmark" data-v="1">كاملة</button><button class="btn ghost" data-act="fmark" data-v="0.5">ناقصة</button><button class="btn badb" data-act="fmark" data-v="0">لم أعرف</button></div>`
    : `<p class="dim">علّم كل نقطة ذكرتها فعلاً:</p><div class="pts">${c.p.map((y, i) => `<label><input type="checkbox" data-fp="${i}" ${F.on.has(i) ? "checked" : ""}><span><span lang="he" class="font-bold">${y[0]}</span><span class="ar">${y[1]}</span>${y[2] ? `<span class="crit">نقطة سلامة</span>` : ""}</span></label>`).join("")}</div>${sayBtn(F.st === 1 ? "p" + ORAL.indexOf(c) : "r" + STATIONS.indexOf(c))}${F.st === 1 ? followHtml(c.k) : ""}<div class="stick"><button class="btn big" data-act="fmark" data-v="1"><span id="cnt">${F.on.size}</span> من ${c.p.length}، التالي</button></div>`}
   ${F.st === 2 ? `<p class="dim text-sm mt-4">نموذج للتدريب. الترتيب من <a class="link" href="${ORAL_SRC.exam[1]}" target="_blank" rel="noopener">ورقة تقييم وزارة العمل (2011)</a>، وتعليمات المصنّع والممتحن تسبقه.</p>` : ""}`;
@@ -2243,7 +2299,7 @@ const FACTS = ["الامتحان النهائي: شفهي أولاً، ومن ي
 const factsHtml = () => `<ul class="nos facts">${FACTS.map(x => `<li><span>${two(x)}</span></li>`).join("")}</ul><p class="dim text-sm mt-2">المصدر: <a class="link" href="${ORAL_SRC.exam[1]}" target="_blank" rel="noopener">إجراء الامتحانات العملية (2011)</a> و<a class="link" href="${ORAL_SRC.prog[1]}" target="_blank" rel="noopener">برنامج وزارة العمل</a>. الإجراء قديم، فتأكد من الكلية.</p>`;
 function vNight() {
   const bad = Object.keys(S.seen).filter(id => DB.has(id) && S.seen[id].w).sort((a, b) => (b in S.vault) - (a in S.vault) || S.seen[b].w - S.seen[a].w).slice(0, 15);
-  return `<h1 class="h1">مراجعة الليلة الأخيرة</h1><p class="dim mb-4">قراءة هادئة لنحو 20 دقيقة. لا أسئلة جديدة الليلة.</p>
+  return `<h1 class="h1">مراجعة الليلة الأخيرة</h1>${luv("lastnight", "n", "mb-3")}<p class="dim mb-4">قراءة هادئة لنحو 20 دقيقة. لا أسئلة جديدة الليلة.</p>
   <h2 class="h2">ما تعرفه عن الامتحان</h2>${factsHtml()}
   <h2 class="h2">جمل تنقذك بالعبرية</h2>${phrasesHtml()}<p class="note mt-3">${two("قبل النوم: مرّ على محطات العملي مرة واحدة، وتخيّل يديك على المقابض.")}</p>
   <h2 class="h2">أكثر ما أخطأت فيه</h2>${bad.length ? bad.map(entry).join("") : `<p class="dim">لا أخطاء مسجّلة بعد.</p>`}
@@ -2271,7 +2327,7 @@ function vPlan() {
   const wk = [...Array(7)].map((_, i) => d.k - 6 + i); let run = 0; for (let k = S.log[d.k] ? d.k : d.k - 1; S.log[k]; k--) run++;
   const cats = [...new Set(QUESTIONS_DB.map(q => q.category))].map(c => { const p = pool(c); return [c, p.filter(mastered).length, p.length]; }).sort((a, b) => a[1] / a[2] - b[1] / b[2]);
   const last = S.mocks.at(-1), rl = readyList();
-  return `<h1 class="h1">${all ? "اكتملت خطة اليوم 👏" : left === 0 ? "اليوم امتحانك" : left === 1 ? "غداً امتحانك: راجع ولا ترهق نفسك" : "خطة اليوم"}</h1>
+  return `${packCard(all, left)}<h1 class="h1">${all ? "اكتملت خطة اليوم 👏" : left === 0 ? "اليوم امتحانك" : left === 1 ? "غداً امتحانك: راجع ولا ترهق نفسك" : "خطة اليوم"}</h1>
   <p class="dim">${rank[1]}: أتقنت ${L(m + "/" + DB.size)} سؤالاً${next ? `، والمستوى التالي عند ${Math.ceil(next[0] / 100 * DB.size)}` : ""}</p>${barHtml(m, DB.size)}
   <div class="flex flex-wrap items-center gap-2 mt-3" role="group" aria-label="لغة التطبيق"><span aria-hidden="true">🌐</span><button class="chip" data-act="lang" data-v="" aria-pressed="${!S.lang}"><span class="keep">עברית + عربي</span></button><button class="chip" data-act="lang" data-v="he" aria-pressed="${S.lang === "he"}"><span lang="he">עברית בלבד</span> <span class="aronly">عبرية فقط</span></button></div>
   <div class="mt-4">${tasks.map(t => { const ok = t[3] >= t[4]; return `<button class="task ${ok ? "done" : ""}" data-act="${t[0]}"><span class="ic">${ok ? "✓" : ""}</span><span class="tx"><b>${t[1]}</b><small class="dim block">${t[2]}</small></span><span class="ct">${t[4] ? L(Math.min(t[3], t[4]) + "/" + t[4]) : ""}</span></button>`; }).join("")}</div>
@@ -2287,7 +2343,7 @@ function vPlan() {
   <h2 class="h2">موعد الامتحان والتذكير</h2><label class="block mb-3">تاريخ الامتحان<input class="field" type="date" id="exam" value="${S.exam}"></label>
   ${left > 0 ? `<p class="dim mb-3">أضف تذكيراً يومياً الساعة 19:00 إلى تقويم هاتفك حتى يوم الامتحان.</p><button class="btn ghost" data-act="ics">تنزيل التذكير لتقويم الهاتف</button><a class="btn ghost mt-3 text-center" target="_blank" rel="noopener" href="${esc(gcal())}">إضافته إلى تقويم Google</a>` : ""}
   <h2 class="h2">شكل التطبيق</h2><div class="flex gap-2"><button class="chip" data-act="skin" data-v="" aria-pressed="${!S.skin}">الأصلي</button><button class="chip" data-act="skin" data-v="pro" aria-pressed="${S.skin === "pro"}">الجديد</button></div>
-  <h2 class="h2">نسخة احتياطية من تقدمك</h2><p class="dim mb-3">التقدم محفوظ على هذا الجهاز فقط. احفظ نسخة لتنقله إلى جهاز آخر.</p><button class="btn ghost" data-act="backup">حفظ نسخة</button><button class="btn ghost mt-3" data-act="restore">استرجاع من نسخة</button><input type="file" id="file" accept=".json,application/json" hidden><p id="msg" class="mt-3" role="status">${note}</p>`)}</div>`;
+  <h2 class="h2">نسخة احتياطية من تقدمك</h2><p class="dim mb-3">التقدم محفوظ على هذا الجهاز فقط. احفظ نسخة لتنقله إلى جهاز آخر.</p><button class="btn ghost" data-act="backup">حفظ نسخة</button><button class="btn ghost mt-3" data-act="restore">استرجاع من نسخة</button><input type="file" id="file" accept=".json,application/json" hidden><p id="msg" class="mt-3" role="status">${note}</p><h2 class="h2">رمز خاص</h2><label class="block">إذا وصلك رابط أو رمز خاص، فالصقه هنا<input class="field" id="packkey" autocomplete="off" dir="ltr"></label><p id="packmsg" class="mt-2" role="status"></p>`)}</div>`;
 }
 let note = "";
 const download = (name, type, text) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); };
@@ -2357,9 +2413,9 @@ function vTraps() {
   if (T.judged === null) {
     const c = t.lie === null ? null : t.lie ? t.myth : o ? o.ok : [fmt(q.correct_he), fmt(q.correct_ar)];
     return `${head}${count}<article class="card"><p lang="he" class="dim">${fmt(q.q_he)}</p>${S.tr ? `<p class="dim text-sm mt-1 aronly">${fmt(q.q_ar)}</p>` : ""}
-    ${c ? `<blockquote><p lang="he">${c[0]}</p><p class="ar">${c[1]}</p></blockquote><div class="grid grid-cols-2 gap-3"><button class="btn goodb" data-act="judge" data-v="0">✓ قاعدة سليمة</button><button class="btn badb" data-act="judge" data-v="1">🪤 فخ</button></div>` : `<button class="btn big mt-4" data-act="judge" data-v="x">اكشف القاعدة</button>`}</article>`;
+    ${c ? `<blockquote><p lang="he">${c[0]}</p><p class="ar">${c[1]}</p></blockquote><div class="grid grid-cols-2 gap-3"><button class="btn goodb" data-act="judge" data-v="0">✓ قاعدة سليمة</button><button class="btn badb" data-act="judge" data-v="1">🪤 فخ</button></div>` : `<button class="btn big mt-4" data-act="judge" data-v="x">اكشف القاعدة</button>`}</article>${luv("ask", "t" + T.p + T.i)}`;
   }
-  return `${head}${count}<article class="card turn"><h2 class="verdict ${T.right ? "good" : "bad"}">${t.lie === null ? "القاعدة" : T.right ? "حكم صحيح" : t.lie ? "وقعت في الفخ" : "كانت القاعدة السليمة"}</h2>
+  return `${head}${count}<article class="card turn"><h2 class="verdict ${T.right ? "good" : "bad"}">${t.lie === null ? "القاعدة" : T.right ? "حكم صحيح" : t.lie ? "وقعت في الفخ" : "كانت القاعدة السليمة"}</h2>${t.lie === null ? "" : luv(T.right ? "trapok" : "trapbad", T.p + T.i, "mb-3")}
   ${t.myth ? `<div class="vs bad"><h3>${NOTES_OLD.has(+t.id) ? "إجابة الكراسة القديمة" : "خطأ شائع"}</h3><p lang="he" class="line-through">${t.myth[0]}</p><p class="ar">${t.myth[1]}</p></div>` : ""}
   <div class="vs good"><h3>قاعدة الأمان</h3><p lang="he" class="font-bold">${fmt(q.correct_he)}</p><p class="ar">${fmt(q.correct_ar)}</p></div>
   ${t.why ? `<div class="why"><h3>لماذا يسألها الممتحن؟ ${t.p ? `<span class="dim">نمط: ${PATTERNS[t.p]}</span>` : ""}</h3><p>${two(t.why)}</p></div>` : ""}${noteHtml(t.id)}</article>
@@ -2398,12 +2454,12 @@ function vSim() {
   if (X.intro) return `${back}<div id="mo">${momentRead()}</div>
     <label class="sl">الوزن <input type="range" id="mw" min="1" max="8" step="0.5" value="${mo.w}"></label><label class="sl">البعد عن البرج <input type="range" id="mr" min="4" max="40" step="1" value="${mo.r}"></label>
     <p class="dim text-sm my-4">أرقام رافعة تدريب افتراضية (${L(MAXT)} طن، ${L(MAXM)} طن·متر). في الموقع اعتمد فقط على ${heb("טבלת העומסים")} <span class="aronly">(جدول الأحمال)</span> الخاص برافعتك.</p><button class="btn big" data-act="drill">ابدأ المسائل الخمس</button>`;
-  if (X.i >= X.steps.length) { const all = X.ok === X.steps.length; return `${back}<p class="score">${L(X.ok + "/" + X.steps.length)}</p><p class="mb-6">${all ? "كل القرارات صحيحة من أول محاولة." : "كرّر المهمة حتى تصبح كلها صحيحة من أول محاولة."}</p><button class="btn big" data-act="scen" data-v="${X.k}">أعد المهمة</button><button class="btn ghost mt-3" data-act="simhome">مهمة أخرى</button>`; }
+  if (X.i >= X.steps.length) { const all = X.ok === X.steps.length; return `${back}<p class="score">${L(X.ok + "/" + X.steps.length)}</p><p class="mb-6">${all ? "كل القرارات صحيحة من أول محاولة." : "كرّر المهمة حتى تصبح كلها صحيحة من أول محاولة."}</p>${endLuv(X.ok / X.steps.length)}<button class="btn big" data-act="scen" data-v="${X.k}">أعد المهمة</button><button class="btn ghost mt-3" data-act="simhome">مهمة أخرى</button>`; }
   const t = X.steps[X.i], q = DB.get(String(t.id));
   return `${back}<ol class="steps" aria-label="الخطوة ${X.i + 1} من ${X.steps.length}">${X.steps.map((_, i) => `<li class="${i < X.i ? "d" : i === X.i ? "c" : ""}"></li>`).join("")}</ol>
   ${t.pic ? picture(t.pic) : t.mv ? momentSvg(...t.mv) : ""}<h1 class="q"><span lang="he">${t.he}</span>${ar(STEP_AR[t.he])}</h1><div class="mb-2">${hear("z")}</div><p class="mb-4 text-lg">${two(t.ar)}</p>
   <div class="opts ${X.s.binary ? "two" : ""}">${t.c.map((c, i) => { const w = X.wrong.includes(i), g = X.done && c[1]; return X.done && !g && !w ? "" : `<button class="opt ${g ? "good" : w ? "bad" : ""}" data-act="step" data-v="${i}" ${X.done || w ? "disabled" : ""}><span>${two(c[0])}${w || g ? `<span class="exp">${two(c[2])}</span>` : ""}</span></button>`; }).join("")}</div>
-  ${X.done ? `${q && !t.mv ? `${isConflict(t.id) ? noteHtml(t.id) : ""}<details class="det"><summary>كيف تقولها في الامتحان</summary>${answerHtml(q, !isConflict(t.id))}</details>` : ""}<div class="stick"><button class="btn big" data-act="snext">${X.i + 1 < X.steps.length ? "التالي" : "النتيجة"}</button></div>` : X.wrong.length ? `<p class="dim mt-3" role="status">حاول مرة أخرى.</p>` : ""}`;
+  ${X.done ? `${luv("simok", X.k + X.i)}${q && !t.mv ? `${isConflict(t.id) ? noteHtml(t.id) : ""}<details class="det"><summary>كيف تقولها في الامتحان</summary>${answerHtml(q, !isConflict(t.id))}</details>` : ""}<div class="stick"><button class="btn big" data-act="snext">${X.i + 1 < X.steps.length ? "التالي" : "النتيجة"}</button></div>` : X.wrong.length ? `<p class="dim mt-3" role="status">حاول مرة أخرى.</p>` : ""}${X.done ? "" : luv(X.wrong.length ? "simbad" : "ask", X.k + X.i + X.wrong.length)}`;
 }
 
 /* ═══ 🔢 ورقة الأرقام ═══ */
@@ -2434,7 +2490,7 @@ const busy = () => tab === "marathon" ? !["start", "end"].includes(M.phase) : ta
 const opened = new Set(); document.addEventListener("toggle", e => { const k = e.target.dataset?.keep; if (k) e.target.open ? opened.add(k) : opened.delete(k); }, true);
 const fold = (k, t, h) => `<details class="more" data-keep="${k}" ${opened.has(k) ? "open" : ""}><summary>${t}</summary>${h}</details>`;
 const go = t => { if (tab === "marathon" && t !== tab) hold("away"); hush(); tab = t; render(); scrollTo(0, 0); };
-function render() { document.body.classList.toggle("focus", busy()); $("#app").innerHTML = VIEWS[tab](); localize($("#app")); document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-current", b.dataset.tab === (["oral", "night", "final"].includes(tab) ? "plan" : tab) ? "page" : "false")); }
+function render() { document.querySelectorAll(".fly").forEach(e => e.remove()); document.body.classList.toggle("focus", busy()); $("#app").innerHTML = VIEWS[tab](); localize($("#app")); document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-current", b.dataset.tab === (["oral", "night", "final"].includes(tab) ? "plan" : tab) ? "page" : "false")); }
 const ACT = {
   filter: v => { M.filter = v; render(); }, size: v => { M.size = +v; render(); }, timer: v => setTimer(v === "off" ? 0 : S.secs), secs: v => setTimer(+v), pause: () => hold("me"), unclear: () => { hush(); S.unclear[M.id] = 1; sent = ""; save(); M.help = 1; if (timed() && M.pause !== "time") { stopTick(); M.pause = "help"; } render(); $("#hold")?.scrollIntoView({ block: "nearest" }); }, helpok: () => { M.help = 0; render(); }, sendunclear: () => sendUnclear(), clearunclear: () => { S.unclear = {}; sent = ""; save(); render(); }, resume: () => { M.help = 0; M.pause = ""; render(); runTimer(); }, giveup: () => answer(-1), swap: () => { M.queue.push(M.id); nextQ(); },
   start: () => startRound(), plan: () => { stopTick(); M.phase = "start"; go("plan"); },
@@ -2459,6 +2515,7 @@ const ACT = {
   cover: () => { cover = !cover; render(); }, peek: (v, el) => el.classList.remove("cov"),
   lang: v => { if (S.lang !== v) { S.lang = v; save(); location.reload(); } },
   skin: v => { S.skin = v; S.skinAsk = false; save(); header(); render(); },
+  luvoff: () => { PS.off = !PS.off; packSave(); header(); render(); }, luvmore: () => { slot.more = (slot.more || 0) + 1; render(); }, letterok: () => { $("#letter").hidden = true; PS.open = true; packSave(); render(); hearts(); },
   theme: () => { S.theme = S.theme === "dark" ? "light" : "dark"; save(); header(); }
 };
 document.addEventListener("click", e => {
@@ -2470,6 +2527,7 @@ document.addEventListener("change", e => {
   if (e.target.dataset.fp) { const i = +e.target.dataset.fp; e.target.checked ? F.on.add(i) : F.on.delete(i); $("#cnt").textContent = F.on.size; return; }
   if (e.target.dataset.pt) { const i = +e.target.dataset.pt; e.target.checked ? O.on.add(i) : O.on.delete(i); $("#cnt").textContent = O.on.size; return; }
   if (e.target.id === "exam" && e.target.value) { S.exam = e.target.value; today(true); save(); header(); render(); }
+  if (e.target.id === "packkey" && e.target.value.trim()) { const v = e.target.value.trim(); packOpen(v.match(/#g=([\w-]+)/)?.[1] || v).then(ok => { if (ok) { header(); render(); packLetter(); scrollTo(0, 0); } else $("#packmsg").textContent = "الرمز غير صحيح، أو لا يوجد إنترنت. تأكد منه وجرّب من جديد."; }); return; }
   if (e.target.id === "file" && e.target.files[0]) e.target.files[0].text().then(t => {
     const o = JSON.parse(t); if (!o || typeof o.seen !== "object" || !o.seen) throw 0;
     const n = clean(o), old = Object.keys(S.seen).length, now = Object.keys(n.seen).length;
@@ -2482,6 +2540,7 @@ document.addEventListener("keydown", e => { if (tab !== "marathon" || M.phase !=
 document.addEventListener("visibilitychange", () => { if (document.hidden) { hush(); if (tab === "marathon") hold("away"); } if (!document.hidden) { header(); if (tab === "plan" && S.day?.k !== dayNo()) render(); } }); // عدد الأيام الباقية بعد منتصف الليل
 if ("speechSynthesis" in window) speechSynthesis.getVoices(); // بعض المتصفحات تحمّل الأصوات متأخرة
 localize(document.body); header(); render();
+packStart(); addEventListener("hashchange", packStart);
 /* العمل دون إنترنت بعد أول فتح (sw.js) */
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
