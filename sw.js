@@ -7,6 +7,11 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
+    // التسجيل الصوتي لا يتغير أبداً لأن اسمه بصمة نصه، فالمحفوظ أولاً
+    if (/\/audio\/\w+\.mp3$/.test(new URL(e.request.url).pathname)) {
+      const hit = await cache.match(e.request); if (hit) return hit;
+      const res = await fetch(e.request); if (res.status === 200) e.waitUntil(cache.put(e.request, res.clone())); return res;
+    }
     try {
       const res = await fetch(e.request, { signal: AbortSignal.timeout(4000) });
       if (res.ok) e.waitUntil(cache.put(e.request, res.clone()));
