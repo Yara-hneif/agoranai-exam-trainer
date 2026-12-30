@@ -72,6 +72,7 @@ nav.tabs button{flex:1;padding:.45rem .1rem;font-size:.82rem;line-height:1.3;col
 .cmp caption{text-align:start}.cmp{width:100%;border-collapse:collapse;margin-top:1rem;font-size:.95rem}.cmp td{padding:.55rem .5rem;border-top:1px solid var(--line);vertical-align:top}.cmp td:last-child{font-weight:700;width:42%}.cmp tr.me td{background:var(--pan)}
 .calls{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}.calls a{background:var(--pan);text-align:center;padding:.6rem .2rem;font-size:.85rem}.calls b{display:block;font-size:1.4rem;color:var(--ambt)}
 .chip .ar{font-size:.85rem;line-height:1.3}.chip:has(.ar){border-radius:12px;display:flex;gap:.5rem;align-items:center;text-align:start;line-height:1.35}.chip[aria-pressed=true] .ar{color:inherit}.q .ar{font-size:1.1rem}
+.hold{border:2px solid var(--amb);border-radius:12px;padding:1rem;margin-bottom:1rem;display:grid;gap:.75rem}.hold h2{font-weight:700;font-size:1.15rem}
 .hear::before{content:"🔊 "}.hear.on{background:var(--amb);color:var(--on);box-shadow:none}.hear.on::before{content:"⏹ "}
 #voice{position:fixed;inset-inline:.6rem;top:calc(.6rem + env(safe-area-inset-top));z-index:60;background:var(--pan);border:2px solid var(--amb);border-radius:12px;padding:.9rem 1rem;max-width:36rem;margin:auto;box-shadow:0 10px 30px #0006}#voice[hidden]{display:none}
 /* أثناء السؤال: رأس مختصر كي تظهر الخيارات كلها */
@@ -708,7 +709,7 @@ const SRC_AR = {"תקנות עגורני צריח + הוראות יצרן": "أ�
 const STEP_AR = {"התסקיר פג אתמול": "التقرير انتهى أمس", "רעש חשוד מהכננת": "صوت مريب من الونش", "סימן לא נכון": "إشارة خاطئة", "המטען מתקרב לפיגום": "الحمولة تقترب من سقالة", "הרוח מתחזקת": "الرياح تشتد", "גיד קרוע בכבל": "جديلة مقطوعة في الكابل", "אביזרי הרמה": "أدوات الرفع", "רצועה עם חתך קטן": "شريط فيه قطع صغير", "ריתוך בחוליה": "لحام في قطعة البرج", "קורונה בלי גריז": "حلقة الدوران بلا شحم", "בדיקת בלמים": "فحص الفرامل", "גובל עומס יתר": "محدد الوزن الزائد", "גובל מומנט": "محدد العزم", "הגובל לא עצר": "المحدد لم يوقف الرفع", "הקשר לא עובד": "جهاز الاتصال لا يعمل", "השטח פנוי, אתת מאשר": "المنطقة خالية والموجّه يوافق", "פועל נכנס מתחת למטען": "عامل دخل تحت الحمولة", "רוח מתחת למגבלת היצרן, המטען מתנדנד": "الرياح تحت حد المصنّع، والحمولة تتأرجح", "המטען 3 מטר מהצד": "الحمولة على بعد 3 أمتار جانباً", "פינות חדות עם מגנים": "حواف حادة مع واقيات", "להרים עובד על פיגום": "رفع عامل على سقالة", "רשת חופשית בחבילה": "شبكة سائبة في الحزمة", "האונקל": "الخطاف", "העגלה": "العربة", "בלם הסיבוב": "فرامل الدوران", "חשמל": "الكهرباء", "סערה בלילה": "عاصفة في الليل", "מה המומנט?": "كم العزم؟", "העגלה יוצאת": "العربة تخرج", "מה הרדיוס המרבי?": "ما أقصى نصف قطر؟", "מותר או אסור?": "مسموح أم ممنوع؟"};
 
 /* ═══════════ 6) محرك التطبيق ═══════════ */
-const EXAM = "2027-01-03", SECS = 30, KEY = "agoran-exam-v1";
+const EXAM = "2027-01-03", SECS = [[20, "20 ثانية"], [30, "30 ثانية"], [45, "45 ثانية"], [60, "دقيقة"], [90, "دقيقة ونصف"], [120, "دقيقتان"]], KEY = "agoran-exam-v1";
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = s => esc(s).replace(/`([^`]+)`/g, "<bdi>$1</bdi>");
@@ -719,7 +720,7 @@ const ar = s => s ? `<span class="ar">${esc(s)}</span>` : "";
 const heb = (s, c = "") => `<span lang="he" class="${c}">${s}</span>`;
 
 const RECENT = 40, GAP = 15;
-const fresh = () => ({ xp: 0, streak: 0, best: 0, vault: {}, seen: {}, scen: {}, traps: {}, tr: true, timer: true, theme: "dark", exam: EXAM, log: {}, day: null, mocks: [], press: 0, oral: {}, finals: [], recent: [], miss: { k: 0, n: {} }, skin: "", skinAsk: true, talk: true, auto: false, heard: false });
+const fresh = () => ({ xp: 0, streak: 0, best: 0, vault: {}, seen: {}, scen: {}, traps: {}, tr: true, timer: true, secs: 30, theme: "dark", exam: EXAM, log: {}, day: null, mocks: [], press: 0, oral: {}, finals: [], recent: [], miss: { k: 0, n: {} }, skin: "", skinAsk: true, talk: true, auto: false, heard: false });
 let S = fresh();
 /* تنظيف التقدم المحفوظ أو المستورد من ملف: أنواع معروفة فقط، ولا نص يصل إلى الصفحة */
 function clean(o) {
@@ -730,6 +731,7 @@ function clean(o) {
   if (o.theme === "light") f.theme = "light";
   if (Array.isArray(o.recent)) f.recent = [...new Set(o.recent.map(String))].filter(id => DB.has(id)).slice(-RECENT);
   { const m = obj(o.miss); f.miss = { k: num(m.k), n: {} }; for (const [k, v] of Object.entries(obj(m.n))) if (DB.has(k)) f.miss.n[k] = num(v); }
+  if (SECS.some(x => x[0] === o.secs)) f.secs = o.secs;
   if (o.skin === "pro") f.skin = "pro";
   if (o.skinAsk === false) f.skinAsk = false;
   if (/^\d{4}-\d\d-\d\d$/.test(o.exam) && !isNaN(Date.parse(o.exam))) f.exam = o.exam;
@@ -843,16 +845,31 @@ function startRound(ids, mode = "") {
 }
 function nextQ() {
   if (!M.queue.length) { M.phase = "end"; stopTick(); if (M.mock) { const f = Object.values(M.first); S.mocks = [...S.mocks, [dayNo(), f.filter(Boolean).length, f.length]].slice(-10); save(); } header(); render(); return scrollTo(0, 0); }
-  M.id = M.queue.shift(); M.opts = M.mode === "oral" ? null : M.mode === "twins" ? twinOpts(M.id) : optionsFor(DB.get(M.id)); M.secs = M.mode === "press" ? Math.max(10, 25 - Math.floor(M.run / 2)) : SECS; M.left = M.secs; M.phase = "ask"; M.pick = null;
+  M.id = M.queue.shift(); M.opts = M.mode === "oral" ? null : M.mode === "twins" ? twinOpts(M.id) : optionsFor(DB.get(M.id)); M.secs = M.mode === "press" ? Math.max(10, 25 - Math.floor(M.run / 2)) : S.secs; M.left = M.secs; M.phase = "ask"; M.pick = null; M.pause = "";
   hush(); render(); runTimer(); window.scrollTo(0, 0);
   if (S.auto || M.mode === "oral" && S.talk) say(voiceText("q" + M.id), "q" + M.id, true);
 }
+/* إيقاف المؤقت: me بالزر، away عند الخروج من التطبيق أو إطفاء الشاشة، time عند انتهاء الوقت. لا يُحسب السؤال خطأ إلا إذا اختار المستخدم ذلك */
+function hold(why) {
+  if (!timed() || M.phase !== "ask" || M.pause) return;
+  hush(); stopTick(); M.pause = why; if (tab === "marathon") { render(); if (why === "time") $("#hold")?.scrollIntoView({ block: "nearest" }); }
+}
+function setTimer(n) { // أثناء السؤال يبدأ العدّ من جديد بالمدة المختارة
+  S.timer = !!n; if (n) S.secs = n; save(); M.pause = ""; stopTick();
+  if (M.phase === "ask" && M.mode !== "press") { M.secs = M.left = S.secs; } render(); runTimer();
+}
+const secsChips = () => `<div class="flex flex-wrap gap-2">${SECS.map(([n, t]) => `<button class="chip" data-act="secs" data-v="${n}" aria-pressed="${S.timer && S.secs === n}">${t}</button>`).join("")}<button class="chip" data-act="timer" data-v="off" aria-pressed="${!S.timer}">بدون مؤقت</button></div>`;
+function holdHtml() {
+  const press = M.mode === "press";
+  if (M.pause === "time") return `<div id="hold" class="hold" role="status"><h2>انتهى الوقت</h2><p>${press ? "هل شغلك أحد؟ خذ سؤالاً آخر دون أن تخسر فرصة." : "لم يُحسب خطأ. أجب الآن على مهلك، أو اكشف الجواب."}</p>${press ? `<button class="btn" data-act="swap">كنت مشغولاً، سؤال آخر</button><button class="btn ghost" data-act="giveup">لم أعرف، اكشف الجواب</button>` : `<button class="btn ghost" data-act="giveup">لا أعرف، اكشف الجواب</button>`}</div>`;
+  return `<div id="hold" class="hold" role="status"><h2>المؤقت متوقف</h2><p>${M.pause === "away" ? "أوقفناه لأنك خرجت من السؤال. " : ""}${press ? "السؤال مخفي حتى تتابع." : "خذ وقتك. يمكنك الإجابة والمؤقت متوقف."}</p><button class="btn" data-act="resume">▶ متابعة، بقي ${Math.ceil(M.left)} ث</button>${press ? "" : `<p class="dim text-sm">مدة كل سؤال:</p>${secsChips()}`}</div>`;
+}
 function runTimer() {
-  stopTick(); if (!timed() || M.phase !== "ask") return;
+  stopTick(); if (!timed() || M.phase !== "ask" || M.pause) return;
   let last = performance.now();
   tick = setInterval(() => {
     const n = performance.now(); if (!document.hidden && !talking && tab === "marathon") M.left -= Math.min(1, (n - last) / 1000); last = n;
-    if (M.left <= 0) { M.left = 0; return answer(-1); }
+    if (M.left <= 0) { M.left = 0; return hold("time"); }
     paintTimer();
   }, 100);
 }
@@ -863,7 +880,8 @@ function paintTimer() {
   $("#jib").classList.toggle("hot", M.left <= 8);
 }
 function answer(i, self) {
-  hush();
+  if (M.pause && M.mode === "press" && i >= 0) return; // السؤال مخفي
+  hush(); M.pause = "";
   if (M.phase !== "ask" && M.phase !== "recall") return;
   stopTick();
   const id = M.id, ok = self !== undefined ? self : i >= 0 && !!M.opts[i].ok;
@@ -892,10 +910,11 @@ function vMarathon() {
     const chip = (f, t, n) => `<button class="chip" data-act="filter" data-v="${esc(f)}" aria-pressed="${M.filter === f}" ${n ? "" : "disabled"}><span>${t}</span> <small>${n}</small></button>`;
     if (M.filter === "vault" && !v.length) M.filter = "all";
     const n = pool(M.filter).length, size = M.size ? Math.min(M.size, n) : n;
-    return `<h1 class="h1">30 ثانية لكل سؤال</h1><p class="dim mb-4">أجب قبل أن تصل الحمولة إلى طرف الذراع. السؤال الذي تخطئ فيه يعود بعد أسئلة كثيرة غيره، حتى تتقنه.</p>
-    <svg class="pic" viewBox="0 0 360 100" aria-hidden="true"><rect class="danger" x="20" y="24" width="60" height="20"/>${crane(load(170, 16, "30"), 100)}</svg>
+    return `<h1 class="h1">${S.timer ? SECS.find(x => x[0] === S.secs)[1] + " لكل سؤال" : "أسئلة بدون مؤقت"}</h1><p class="dim mb-4">${S.timer ? "أجب قبل أن تصل الحمولة إلى طرف الذراع. إذا شغلك أحد فاضغط ⏸، ويتوقف المؤقت وحده إذا خرجت من التطبيق. " : ""}السؤال الذي تخطئ فيه يعود بعد أسئلة كثيرة غيره، حتى تتقنه.</p>
+    <svg class="pic" viewBox="0 0 360 100" aria-hidden="true"><rect class="danger" x="20" y="24" width="60" height="20"/>${crane(load(170, 16, S.timer ? S.secs : "∞"), 100)}</svg>
     <button class="btn big" data-act="start">ابدأ: ${size} ${size > 10 ? "سؤالاً" : size > 2 ? "أسئلة" : size === 2 ? "سؤالان" : "سؤال"}</button>
-    <div class="flex flex-wrap gap-2 mt-3"><button class="chip" data-act="size" data-v="10" aria-pressed="${M.size === 10}">جولة سريعة</button><button class="chip" data-act="size" data-v="0" aria-pressed="${!M.size}">كل الأسئلة</button><button class="chip" data-act="timer" aria-pressed="${S.timer}">⏱ مؤقت ${S.timer ? "يعمل" : "متوقف"}</button><button class="chip" data-act="auto" aria-pressed="${S.auto}">🔊 قراءة كل سؤال تلقائياً</button></div>
+    <div class="flex flex-wrap gap-2 mt-3"><button class="chip" data-act="size" data-v="10" aria-pressed="${M.size === 10}">جولة سريعة</button><button class="chip" data-act="size" data-v="0" aria-pressed="${!M.size}">كل الأسئلة</button><button class="chip" data-act="auto" aria-pressed="${S.auto}">🔊 قراءة كل سؤال تلقائياً</button></div>
+    <h2 class="h2">⏱ وقت كل سؤال</h2>${secsChips()}
     <h2 class="h2">اختر الموضوع</h2><div class="flex flex-wrap gap-2">${chip("all", "الكل", DB.size)}${chip("vault", "🔒 خزنة الأخطاء", v.length)}${cats.map(c => chip(c, heb(esc(c)) + ar(CAT_AR[c]), pool(c).length)).join("")}</div>
     ${v.length ? `<h2 class="h2">خزنة الأخطاء</h2><ul class="vault">${v.map(id => `<li><span><span lang="he">${fmt(DB.get(id).q_he)}</span><span class="ar">${fmt(DB.get(id).q_ar)}</span></span><span class="dots" aria-label="${S.vault[id]} من 2">${"●".repeat(S.vault[id])}${"○".repeat(2 - S.vault[id])}</span></li>`).join("")}</ul>` : ""}
     <button class="link mt-8" data-act="reset">${M.sure ? "اضغط مرة أخرى للتأكيد: مسح كل التقدم" : "مسح كل التقدم"}</button>`;
@@ -921,7 +940,8 @@ function vMarathon() {
   return `<div class="flex justify-between items-center text-sm mb-1"><span class="dim"><span lang="he">${esc(q.category)}</span>${ar(CAT_AR[q.category])}</span><span class="dim">${M.mode === "press" ? `<span aria-label="بقيت ${M.lives} فرص">${"❤️".repeat(M.lives)}</span> ${M.run} صحيحة` : `باقي ${M.queue.length + (fb ? 0 : 1)}`}</span><button class="link" data-act="home">إنهاء</button></div>
   ${timed() ? `<svg id="jib" class="pic" viewBox="0 0 360 92" role="img" aria-label="المؤقت"><rect class="danger" x="20" y="24" width="60" height="20"/>${crane(load(262 - (1 - M.left / M.secs) * 224, 14, Math.ceil(M.left)), 92)}</svg>` : ""}
   <div class="flex justify-between items-center mt-2 mb-2"><span class="tag"><span lang="he">שאלת מבחן</span> سؤال امتحان</span><button class="chip" data-act="ar" aria-pressed="${S.tr}">${S.tr ? "إخفاء العربية" : "شرح بالعربية"}</button></div>
-  <h1 class="q" lang="he">${fmt(q.q_he)}</h1>${S.tr ? `<p class="qar">${fmt(q.q_ar)}</p>` : ""}<div class="flex flex-wrap gap-2 mb-3">${hear("q" + M.id, "اسمع السؤال")}${M.opts && !fb ? hear("c" + M.id, "مع الخيارات") : ""}</div>${body}
+  ${!fb && M.phase === "ask" && !M.pause ? timed() ? `<button class="chip mb-3" data-act="pause">⏸ إيقاف المؤقت</button>` : !M.mock && M.mode !== "oral" ? `<button class="chip mb-3" data-act="timer">⏱ تشغيل المؤقت</button>` : "" : ""}${M.pause ? holdHtml() : ""}${M.pause && M.mode === "press" ? "" : `
+  <h1 class="q" lang="he">${fmt(q.q_he)}</h1>${S.tr ? `<p class="qar">${fmt(q.q_ar)}</p>` : ""}<div class="flex flex-wrap gap-2 mb-3">${hear("q" + M.id, "اسمع السؤال")}${M.opts && !fb ? hear("c" + M.id, "مع الخيارات") : ""}</div>${body}`}
   ${fb ? `<div id="fb" tabindex="-1" role="status" class="fb ${M.ok ? "good" : "bad"}"><h2>${M.ok ? "صحيح" : M.pick === -1 && M.opts ? "انتهى الوقت" : "خطأ"}</h2><p class="dim">${M.msg}</p>${M.mode === "twins" ? twinTable(M.id) : ""}${answerHtml(q)}</div><div class="stick"><button class="btn big" data-act="next">${M.queue.length ? "السؤال التالي" : "عرض النتيجة"}</button></div>` : ""}`;
 }
 
@@ -1314,10 +1334,10 @@ const VIEWS = { plan: vPlan, marathon: vMarathon, traps: vTraps, sim: vSim, ref:
 const busy = () => tab === "marathon" ? !["start", "end"].includes(M.phase) : tab === "oral" ? !!O && O.i < ORAL.length : tab === "final" ? !!F && !F.end : tab === "sim" && !!X;
 const opened = new Set(); document.addEventListener("toggle", e => { const k = e.target.dataset?.keep; if (k) e.target.open ? opened.add(k) : opened.delete(k); }, true);
 const fold = (k, t, h) => `<details class="more" data-keep="${k}" ${opened.has(k) ? "open" : ""}><summary>${t}</summary>${h}</details>`;
-const go = t => { hush(); tab = t; render(); scrollTo(0, 0); };
+const go = t => { if (tab === "marathon" && t !== tab) hold("away"); hush(); tab = t; render(); scrollTo(0, 0); };
 function render() { document.body.classList.toggle("focus", busy()); $("#app").innerHTML = VIEWS[tab](); document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-current", b.dataset.tab === (["oral", "night", "final"].includes(tab) ? "plan" : tab) ? "page" : "false")); }
 const ACT = {
-  filter: v => { M.filter = v; render(); }, size: v => { M.size = +v; render(); }, timer: () => { S.timer = !S.timer; save(); render(); },
+  filter: v => { M.filter = v; render(); }, size: v => { M.size = +v; render(); }, timer: v => setTimer(v === "off" ? 0 : S.secs), secs: v => setTimer(+v), pause: () => hold("me"), resume: () => { M.pause = ""; render(); runTimer(); }, giveup: () => answer(-1), swap: () => { M.queue.push(M.id); nextQ(); },
   start: () => startRound(), plan: () => { stopTick(); M.phase = "start"; go("plan"); },
   review: () => { const k = dayNo(), rk = id => id in S.vault ? 0 : S.seen[id].last ? 2 : 1, q = shuffle(dueIds().filter(id => S.seen[id].at !== k)).sort((a, b) => rk(a) - rk(b)).slice(0, 15); q.length ? startRound(q) : go("marathon"); },
   fresh: () => { const u = unseen(), d = today(); u.length ? startRound(shuffle(u).slice(0, d.n < d.tn ? Math.min(10, d.tn - d.n) : 10)) : go("marathon"); },
@@ -1330,8 +1350,8 @@ const ACT = {
   ics: () => download("crane-study-reminder.ics", "text/calendar", ics()), restore: () => $("#file").click(),
   backup: () => { download("crane-exam-progress.json", "application/json", JSON.stringify(S)); $("#msg").textContent = "حُفظت النسخة في ملفات التنزيل."; },
   home: () => { hush(); if (M.plan && M.phase !== "start") { M.plan = false; return ACT.plan(); } stopTick(); M.sure = false; M.phase = "start"; render(); }, ar: () => { S.tr = !S.tr; save(); render(); },
-  pick: v => answer(+v), recall: () => { stopTick(); M.phase = "recall"; render(); if (S.talk) say(voiceText("f" + M.id), "f" + M.id, true); }, self: v => answer(-1, v === "1"), next: nextQ,
-  reset: () => { M.sure = !M.sure; if (!M.sure) { const k = { theme: S.theme, tr: S.tr, timer: S.timer, exam: S.exam, skin: S.skin, skinAsk: S.skinAsk, talk: S.talk, auto: S.auto, heard: S.heard }; S = { ...fresh(), ...k }; save(); header(); render(); } },
+  pick: v => answer(+v), recall: () => { stopTick(); M.pause = ""; M.phase = "recall"; render(); if (S.talk) say(voiceText("f" + M.id), "f" + M.id, true); }, self: v => answer(-1, v === "1"), next: nextQ,
+  reset: () => { M.sure = !M.sure; if (!M.sure) { const k = { theme: S.theme, tr: S.tr, timer: S.timer, secs: S.secs, exam: S.exam, skin: S.skin, skinAsk: S.skinAsk, talk: S.talk, auto: S.auto, heard: S.heard }; S = { ...fresh(), ...k }; save(); header(); render(); } },
   pat: v => { dealTraps(v); render(); }, judge: v => { hush(); didDecision(); const t = T.deck[T.i]; T.judged = v; T.right = t.lie === null || (v === "1") === t.lie; if (T.right) { T.ok++; if (t.lie !== null) S.xp += 5; } save(); header(); render(); },
   tnext: () => { hush(); T.i++; T.judged = null; render(); scrollTo(0, 0); },
   scen: v => { openScen(v); render(); scrollTo(0, 0); }, simhome: () => { X = null; render(); }, drill: () => { X.intro = false; render(); scrollTo(0, 0); },
@@ -1359,7 +1379,7 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("input", e => { if (e.target.id === "find") { query = e.target.value; $("#results").innerHTML = refBody(); return; } if (e.target.id === "mw") mo.w = +e.target.value; else if (e.target.id === "mr") mo.r = +e.target.value; else return; $("#mo").innerHTML = momentRead(); });
 document.addEventListener("keydown", e => { if (tab !== "marathon" || M.phase !== "ask" || !M.opts || e.ctrlKey || e.metaKey) return; const i = +e.key - 1; if (i >= 0 && i < M.opts.length) answer(i); });
-document.addEventListener("visibilitychange", () => { if (document.hidden) hush(); if (!document.hidden) { header(); if (tab === "plan" && S.day?.k !== dayNo()) render(); } }); // عدد الأيام الباقية بعد منتصف الليل
+document.addEventListener("visibilitychange", () => { if (document.hidden) { hush(); if (tab === "marathon") hold("away"); } if (!document.hidden) { header(); if (tab === "plan" && S.day?.k !== dayNo()) render(); } }); // عدد الأيام الباقية بعد منتصف الليل
 if ("speechSynthesis" in window) speechSynthesis.getVoices(); // بعض المتصفحات تحمّل الأصوات متأخرة
 header(); render();
 /* العمل دون إنترنت بعد أول فتح (sw.js) */
