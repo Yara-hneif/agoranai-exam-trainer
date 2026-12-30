@@ -715,7 +715,7 @@ const DB = new Map(QUESTIONS_DB.map(q => [String(q.id), q]));
 const ar = s => s ? `<span class="ar">${esc(s)}</span>` : "";
 const heb = (s, c = "") => `<span lang="he" class="${c}">${s}</span>`;
 
-const RECENT = 40;
+const RECENT = 40, GAP = 15;
 const fresh = () => ({ xp: 0, streak: 0, best: 0, vault: {}, seen: {}, scen: {}, traps: {}, tr: true, timer: true, theme: "dark", exam: EXAM, log: {}, day: null, mocks: [], press: 0, oral: {}, finals: [], recent: [], skin: "", skinAsk: true });
 let S = fresh();
 /* تنظيف التقدم المحفوظ أو المستورد من ملف: أنواع معروفة فقط، ولا نص يصل إلى الصفحة */
@@ -867,8 +867,8 @@ function answer(i, self) {
     save(); header(); render(); $("#fb")?.focus({ preventScroll: true }); $("#fb")?.scrollIntoView({ block: "nearest" }); return;
   }
   if (M.mock) { if (ok) S.xp += 10; else S.vault[id] = 0; save(); return nextQ(); }
-  // يعود السؤال مرة واحدة على الأكثر في الجولة، وبعد 4 أسئلة أخرى على الأقل. وإلا يبقى في الخزنة لجولة قادمة
-  const again = () => { if (M.back.has(id) || M.queue.length < 4) return false; M.back.add(id); M.queue.splice(Math.min(7, M.queue.length), 0, id); return true; };
+  // يعود السؤال مرة واحدة على الأكثر في الجولة، وبعد 15 سؤالاً آخر على الأقل. الجولات القصيرة لا إعادة فيها: يبقى في الخزنة لجولة قادمة
+  const again = () => { if (M.back.has(id) || M.queue.length < GAP) return false; M.back.add(id); M.queue.splice(Math.min(GAP + 5, M.queue.length), 0, id); return true; };
   if (ok) {
     S.streak++; S.best = Math.max(S.best, S.streak);
     const g = 10 + (timed() ? Math.ceil(M.left / 3) : 0) + Math.min(S.streak, 10); S.xp += g; M.gained += g; M.msg = `+${g} XP`;
@@ -883,7 +883,7 @@ function vMarathon() {
     const chip = (f, t, n) => `<button class="chip" data-act="filter" data-v="${esc(f)}" aria-pressed="${M.filter === f}" ${n ? "" : "disabled"}><span>${t}</span> <small>${n}</small></button>`;
     if (M.filter === "vault" && !v.length) M.filter = "all";
     const n = pool(M.filter).length, size = M.size ? Math.min(M.size, n) : n;
-    return `<h1 class="h1">30 ثانية لكل سؤال</h1><p class="dim mb-4">أجب قبل أن تصل الحمولة إلى طرف الذراع. السؤال الذي تخطئ فيه يعود مرة واحدة لاحقاً، ثم في جولات قادمة حتى تتقنه.</p>
+    return `<h1 class="h1">30 ثانية لكل سؤال</h1><p class="dim mb-4">أجب قبل أن تصل الحمولة إلى طرف الذراع. السؤال الذي تخطئ فيه يعود بعد أسئلة كثيرة غيره، حتى تتقنه.</p>
     <svg class="pic" viewBox="0 0 360 100" aria-hidden="true"><rect class="danger" x="20" y="24" width="60" height="20"/>${crane(load(170, 16, "30"), 100)}</svg>
     <button class="btn big" data-act="start">ابدأ: ${size} ${size > 10 ? "سؤالاً" : size > 2 ? "أسئلة" : size === 2 ? "سؤالان" : "سؤال"}</button>
     <div class="flex flex-wrap gap-2 mt-3"><button class="chip" data-act="size" data-v="10" aria-pressed="${M.size === 10}">جولة سريعة</button><button class="chip" data-act="size" data-v="0" aria-pressed="${!M.size}">كل الأسئلة</button><button class="chip" data-act="timer" aria-pressed="${S.timer}">⏱ مؤقت ${S.timer ? "يعمل" : "متوقف"}</button></div>
@@ -940,7 +940,7 @@ const twinTable = id => { const g = twinOf(id); return `<table class="cmp"><capt
 /* نقاط الضعف: الخزنة أولاً، ثم نسبة الخطأ في السؤال وفي موضوعه */
 function weakIds() {
   const cat = {}; for (const [id, s] of Object.entries(S.seen)) { const q = DB.get(id); if (!q) continue; const c = cat[q.category] ||= [0, 0]; c[0] += s.w; c[1] += s.w + s.c; }
-  const score = id => { const s = S.seen[id], c = cat[DB.get(id).category]; return (isRecent(id) ? -4 : 0) + (id in S.vault ? 3 : 0) + (s ? s.w / Math.max(1, s.w + s.c) * 2 : .5) + (c?.[1] ? c[0] / c[1] : .3); };
+  const score = id => { const s = S.seen[id], c = cat[DB.get(id).category]; return (S.recent.slice(-GAP).includes(id) ? -10 : 0) + (id in S.vault ? 3 : 0) + (s ? s.w / Math.max(1, s.w + s.c) * 2 : .5) + (c?.[1] ? c[0] / c[1] : .3); };
   return shuffle([...DB.keys()]).sort((a, b) => score(b) - score(a)).slice(0, 10);
 }
 /* القراءة بالعبرية: تظهر فقط إذا كان في الجهاز صوت عبري */
