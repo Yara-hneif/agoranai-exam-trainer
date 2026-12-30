@@ -715,7 +715,8 @@ const DB = new Map(QUESTIONS_DB.map(q => [String(q.id), q]));
 const ar = s => s ? `<span class="ar">${esc(s)}</span>` : "";
 const heb = (s, c = "") => `<span lang="he" class="${c}">${s}</span>`;
 
-const fresh = () => ({ xp: 0, streak: 0, best: 0, vault: {}, seen: {}, scen: {}, traps: {}, tr: true, timer: true, theme: "dark", exam: EXAM, log: {}, day: null, mocks: [], press: 0, oral: {}, finals: [], skin: "", skinAsk: true });
+const RECENT = 40;
+const fresh = () => ({ xp: 0, streak: 0, best: 0, vault: {}, seen: {}, scen: {}, traps: {}, tr: true, timer: true, theme: "dark", exam: EXAM, log: {}, day: null, mocks: [], press: 0, oral: {}, finals: [], recent: [], skin: "", skinAsk: true });
 let S = fresh();
 /* تنظيف التقدم المحفوظ أو المستورد من ملف: أنواع معروفة فقط، ولا نص يصل إلى الصفحة */
 function clean(o) {
@@ -724,6 +725,7 @@ function clean(o) {
   for (const k of ["xp", "streak", "best", "press"]) f[k] = num(o[k]);
   for (const k of ["tr", "timer"]) if (typeof o[k] === "boolean") f[k] = o[k];
   if (o.theme === "light") f.theme = "light";
+  if (Array.isArray(o.recent)) f.recent = [...new Set(o.recent.map(String))].filter(id => DB.has(id)).slice(-RECENT);
   if (o.skin === "pro") f.skin = "pro";
   if (o.skinAsk === false) f.skinAsk = false;
   if (/^\d{4}-\d\d-\d\d$/.test(o.exam) && !isNaN(Date.parse(o.exam))) f.exam = o.exam;
@@ -740,6 +742,9 @@ function clean(o) {
 try { S = clean(JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const vaultIds = () => Object.keys(S.vault).filter(id => DB.has(id));
+/* منع التكرار: آخر الأسئلة التي ظهرت تُؤجَّل في كل الأوضاع. الأقدم ظهوراً أولاً */
+const fresher = a => shuffle(a).sort((x, y) => S.recent.indexOf(x) - S.recent.indexOf(y));
+const isRecent = id => S.recent.includes(id);
 const mastered = id => S.seen[id]?.last === 1 && !(id in S.vault);
 
 /* ── الأيام والتكرار المتباعد ── كل يوم رقم صحيح بالتوقيت المحلي */
@@ -768,6 +773,7 @@ function record(id, ok) {
   e.at = k; e.due = k + e.gap;
   const eve = examNo() - 1; if (k < eve && e.due > eve) e.due = eve;
   S.log[k] = (S.log[k] || 0) + 1;
+  S.recent = [...S.recent.filter(x => x !== String(id)), String(id)].slice(-RECENT);
 }
 const didDecision = () => { const d = today(); d.x++; S.log[d.k] = (S.log[d.k] || 0) + 1; };
 const timed = () => M.mode === "press" || S.timer && !M.mock && M.mode !== "oral";
@@ -820,12 +826,13 @@ const stopTick = () => { clearInterval(tick); tick = null; };
 function pool(f) { const all = [...DB.keys()]; return f === "all" ? all : f === "vault" ? vaultIds() : all.filter(id => DB.get(id).category === f); }
 /* ids: جولة جاهزة. mode: mock امتحان دون تصحيح حتى النهاية، press ثلاث أرواح ووقت يتناقص، twins المتشابهات، oral دون خيارات */
 function startRound(ids, mode = "") {
-  if (ids?.length) { tab = "marathon"; M = { ...M, phase: "ask", queue: shuffle(ids), first: {}, gained: 0, freed: 0, plan: true, mode, mock: mode === "mock", lives: 3, run: 0 }; return nextQ(); }
-  const rank = id => id in S.vault ? 0 : !S.seen[id] ? 1 : mastered(id) ? 3 : 2;
-  let q = shuffle(pool(M.filter)).sort((a, b) => rank(a) - rank(b));
-  if (M.size) q = q.slice(0, M.size);
+  if (ids?.length) { tab = "marathon"; M = { ...M, phase: "ask", queue: mode === "press" ? fresher(ids) : shuffle(ids), back: new Set(), first: {}, gained: 0, freed: 0, plan: true, mode, mock: mode === "mock", lives: 3, run: 0 }; return nextQ(); }
+  // ثلث الجولة على الأكثر من الأخطاء السابقة، ثم الجديد، ثم ما لم يُتقن، ثم المتقن. وما ظهر قبل قليل يأتي أخيراً
+  const all = pool(M.filter), size = M.size || all.length, rank = id => (isRecent(id) ? 10 : 0) + (!S.seen[id] ? 1 : id in S.vault ? 4 : mastered(id) ? 3 : 2);
+  const old = M.filter === "vault" ? [] : fresher(all.filter(id => id in S.vault && !isRecent(id))).slice(0, Math.ceil(size / 3));
+  const q = [...old, ...fresher(all.filter(id => !old.includes(id))).sort((a, b) => rank(a) - rank(b))].slice(0, size);
   if (!q.length) { M.filter = "all"; return ACT.home(); }
-  M = { ...M, phase: "ask", queue: shuffle(q), first: {}, gained: 0, freed: 0, plan: false, mode: "", mock: false }; nextQ();
+  M = { ...M, phase: "ask", queue: shuffle(q), back: new Set(), first: {}, gained: 0, freed: 0, plan: false, mode: "", mock: false }; nextQ();
 }
 function nextQ() {
   if (!M.queue.length) { M.phase = "end"; stopTick(); if (M.mock) { const f = Object.values(M.first); S.mocks = [...S.mocks, [dayNo(), f.filter(Boolean).length, f.length]].slice(-10); save(); } header(); render(); return scrollTo(0, 0); }
@@ -860,12 +867,13 @@ function answer(i, self) {
     save(); header(); render(); $("#fb")?.focus({ preventScroll: true }); $("#fb")?.scrollIntoView({ block: "nearest" }); return;
   }
   if (M.mock) { if (ok) S.xp += 10; else S.vault[id] = 0; save(); return nextQ(); }
-  const again = at => M.queue.splice(Math.min(at, M.queue.length), 0, id);
+  // يعود السؤال مرة واحدة على الأكثر في الجولة، وبعد 4 أسئلة أخرى على الأقل. وإلا يبقى في الخزنة لجولة قادمة
+  const again = () => { if (M.back.has(id) || M.queue.length < 4) return false; M.back.add(id); M.queue.splice(Math.min(7, M.queue.length), 0, id); return true; };
   if (ok) {
     S.streak++; S.best = Math.max(S.best, S.streak);
     const g = 10 + (timed() ? Math.ceil(M.left / 3) : 0) + Math.min(S.streak, 10); S.xp += g; M.gained += g; M.msg = `+${g} XP`;
-    if (id in S.vault) { if (++S.vault[id] >= 2) { delete S.vault[id]; M.freed++; M.msg += "، خرج من الخزنة 🔓"; } else { again(4); M.msg += "، بقيت إجابة صحيحة واحدة ليخرج من الخزنة"; } }
-  } else { S.streak = 0; S.vault[id] = 0; again(3); M.msg = "دخل خزنة الأخطاء. سيعود بعد قليل، ويخرج بعد إجابتين صحيحتين متتاليتين"; }
+    if (id in S.vault) { if (++S.vault[id] >= 2) { delete S.vault[id]; M.freed++; M.msg += "، خرج من الخزنة 🔓"; } else M.msg += "، بقيت إجابة صحيحة واحدة في جولة قادمة ليخرج من الخزنة"; }
+  } else { S.streak = 0; S.vault[id] = 0; M.msg = again() ? "دخل خزنة الأخطاء. سيعود مرة واحدة لاحقاً في هذه الجولة" : "بقي في خزنة الأخطاء. سيعود في جولة قادمة"; }
   save(); header(); render();
   const f = $("#fb"); if (f) { f.focus({ preventScroll: true }); f.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
 }
@@ -875,7 +883,7 @@ function vMarathon() {
     const chip = (f, t, n) => `<button class="chip" data-act="filter" data-v="${esc(f)}" aria-pressed="${M.filter === f}" ${n ? "" : "disabled"}><span>${t}</span> <small>${n}</small></button>`;
     if (M.filter === "vault" && !v.length) M.filter = "all";
     const n = pool(M.filter).length, size = M.size ? Math.min(M.size, n) : n;
-    return `<h1 class="h1">30 ثانية لكل سؤال</h1><p class="dim mb-4">أجب قبل أن تصل الحمولة إلى طرف الذراع. السؤال الذي تخطئ فيه يعود حتى تتقنه.</p>
+    return `<h1 class="h1">30 ثانية لكل سؤال</h1><p class="dim mb-4">أجب قبل أن تصل الحمولة إلى طرف الذراع. السؤال الذي تخطئ فيه يعود مرة واحدة لاحقاً، ثم في جولات قادمة حتى تتقنه.</p>
     <svg class="pic" viewBox="0 0 360 100" aria-hidden="true"><rect class="danger" x="20" y="24" width="60" height="20"/>${crane(load(170, 16, "30"), 100)}</svg>
     <button class="btn big" data-act="start">ابدأ: ${size} ${size > 10 ? "سؤالاً" : size > 2 ? "أسئلة" : size === 2 ? "سؤالان" : "سؤال"}</button>
     <div class="flex flex-wrap gap-2 mt-3"><button class="chip" data-act="size" data-v="10" aria-pressed="${M.size === 10}">جولة سريعة</button><button class="chip" data-act="size" data-v="0" aria-pressed="${!M.size}">كل الأسئلة</button><button class="chip" data-act="timer" aria-pressed="${S.timer}">⏱ مؤقت ${S.timer ? "يعمل" : "متوقف"}</button></div>
@@ -932,7 +940,7 @@ const twinTable = id => { const g = twinOf(id); return `<table class="cmp"><capt
 /* نقاط الضعف: الخزنة أولاً، ثم نسبة الخطأ في السؤال وفي موضوعه */
 function weakIds() {
   const cat = {}; for (const [id, s] of Object.entries(S.seen)) { const q = DB.get(id); if (!q) continue; const c = cat[q.category] ||= [0, 0]; c[0] += s.w; c[1] += s.w + s.c; }
-  const score = id => { const s = S.seen[id], c = cat[DB.get(id).category]; return (id in S.vault ? 3 : 0) + (s ? s.w / Math.max(1, s.w + s.c) * 2 : .5) + (c?.[1] ? c[0] / c[1] : .3); };
+  const score = id => { const s = S.seen[id], c = cat[DB.get(id).category]; return (isRecent(id) ? -4 : 0) + (id in S.vault ? 3 : 0) + (s ? s.w / Math.max(1, s.w + s.c) * 2 : .5) + (c?.[1] ? c[0] / c[1] : .3); };
   return shuffle([...DB.keys()]).sort((a, b) => score(b) - score(a)).slice(0, 10);
 }
 /* القراءة بالعبرية: تظهر فقط إذا كان في الجهاز صوت عبري */
@@ -999,7 +1007,7 @@ const phrasesHtml = () => `<ul class="nos facts">${PHRASES.map(x => `<li><span><
 const SAFETY = new Set([22, 17, 28, 31, 115, 144, 150, 159, 161, 163, 171, 173, 178]), isSafety = id => SAFETY.has(+id) || DB.get(String(id)).category === "איסורים ובטיחות";
 let F = null;
 function finalStart() { // 6 من أسئلة الكراسة، 2 من البنك، 2 من أسئلة الممتحن. الأضعف له فرصة أكبر
-  const w = id => Math.random() + (id in S.vault ? 1 : 0) + (S.seen[id] ? 0 : .3), pick = (a, n) => a.map(id => [id, w(id)]).sort((x, y) => y[1] - x[1]).slice(0, n).map(x => ({ id: x[0] }));
+  const w = id => (isRecent(String(id)) ? S.recent.indexOf(String(id)) / -RECENT - 2 : 0) + Math.random() + (id in S.vault ? 1 : 0) + (S.seen[id] ? 0 : .3), pick = (a, n) => a.map(id => [id, w(id)]).sort((x, y) => y[1] - x[1]).slice(0, n).map(x => ({ id: x[0] }));
   const ids = [...DB.keys()], orals = [...ORAL].sort((a, b) => (S.oral[a.k] || 0) - (S.oral[b.k] || 0) || Math.random() - .5).slice(0, 2);
   F = { st: 1, i: 0, list: shuffle([...pick(ids.filter(i => +i < 100), 6), ...pick(ids.filter(i => +i > 100), 2), ...orals.map(c => ({ c }))]), res: [], s1: 0, s2: 0 }; card(); go("final");
 }
@@ -1236,7 +1244,7 @@ const ACT = {
   fresh: () => { const u = unseen(), d = today(); u.length ? startRound(shuffle(u).slice(0, d.n < d.tn ? Math.min(10, d.tn - d.n) : 10)) : go("marathon"); },
   final: () => { F = null; go("final"); }, finalgo: finalStart, finalend: () => { F = null; go("final"); }, ftr: () => { F.tr = true; render(); }, fopen: () => { F.open = true; render(); scrollTo(0, 0); }, fmark: v => finalMark(+v),
   stage2: () => { F = { ...(F?.p1 && F.st === 1 ? F : { s1: 0, p1: false }), st: 2, i: 0, res: [], end: false, list: STATIONS.map(c => ({ c })) }; card(); go("final"); }, fsay: () => { const x = F.list[F.i]; speak(x.id ? DB.get(x.id).q_he : x.c.q[0]); },
-  mock: () => startRound(mockIds(), "mock"), weak: () => startRound(weakIds()), press: () => startRound([...DB.keys()].filter(id => optionsFor(DB.get(id))), "press"), twins: () => startRound(TWINS.flatMap(g => g[1].map(String)), "twins"), norec: () => startRound(shuffle([...DB.keys()]).slice(0, 10), "oral"),
+  mock: () => startRound(mockIds(), "mock"), weak: () => startRound(weakIds()), press: () => startRound([...DB.keys()].filter(id => optionsFor(DB.get(id))), "press"), twins: () => startRound(TWINS.flatMap(g => g[1].map(String)), "twins"), norec: () => startRound(fresher([...DB.keys()]).slice(0, 10), "oral"),
   oral: () => { O = null; go("oral"); }, oralgo: v => { O = { i: +v, on: new Set(), open: false }; go("oral"); }, oraltr: () => { O.tr = true; render(); }, oralopen: () => { O.open = true; didDecision(); save(); render(); scrollTo(0, 0); }, oralend: () => { O = null; go("oral"); },
   oralnext: () => { const c = ORAL[O.i]; if (O.on.size === c.p.length) { if (!S.oral[c.k]) S.xp += 20; S.oral[c.k] = 1; } save(); header(); O = O.i + 1 < ORAL.length ? { i: O.i + 1, on: new Set(), open: false } : null; go("oral"); },
   night: () => go("night"), sheet: () => { query = ""; go("ref"); [...document.querySelectorAll("#results .h1")].at(-1)?.scrollIntoView(); }, speak: v => speak(v[0] === "o" ? ORAL[+v.slice(1)].q[0] : DB.get(v).q_he), sayans: v => speak(v[0] === "o" ? ORAL[+v.slice(1)].p.map(x => x[0]).join(". ") : v === "f" ? F.list[F.i].c.p.map(x => x[0]).join(". ") : okOpt(v).he), topic: v => { stopTick(); M.phase = "start"; M.filter = v; go("marathon"); }, fix: () => { M.filter = "vault"; startRound(); },
