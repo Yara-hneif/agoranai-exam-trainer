@@ -1,12 +1,14 @@
 <div align="center">
 
-<img src="icon-192.png" width="88" alt="">
+<img src="assets/icons/icon-192.png" width="88" alt="">
 
 # Agoranai Exam Trainer
 
 **A Hebrew and Arabic study app for the Israeli tower crane operator exam (עגורנאי צריח)**
 
 [Open the app](https://yara-hneif.github.io/agoranai-exam-trainer/) · [العربية](README.ar.md)
+
+[![CI](https://github.com/Yara-hneif/agoranai-exam-trainer/actions/workflows/ci.yml/badge.svg)](https://github.com/Yara-hneif/agoranai-exam-trainer/actions/workflows/ci.yml)
 
 </div>
 
@@ -41,22 +43,39 @@ The exam is in Hebrew and covers law, physics, daily checks, hand signals and de
 
 Plain HTML, CSS and JavaScript, with no framework, build step or runtime dependencies. A service worker handles offline use, and GitHub Pages hosts the site.
 
-| Path | Contains |
-| --- | --- |
-| `index.html` | The whole app: questions, screens, styles and logic |
-| `sw.js` | Offline support |
-| `audio/` | Hebrew recordings, with a [guide](audio/README.md) to how they are made |
-| `docs/screenshots/` | Images used on this page |
+```text
+├── index.html        Page shell and script order
+├── sw.js             Offline support and updates
+├── src/
+│   ├── data/         Questions, answers, sources, scenarios
+│   ├── core/         Saved state, study schedule, audio
+│   ├── features/     One file per screen
+│   ├── styles/
+│   └── app.js        Routing, actions and start-up
+├── assets/           Icons and fonts
+├── audio/            Hebrew recordings
+├── tests/            Content checks and browser tests
+├── tools/            Version stamp and recording generator
+└── docs/             Architecture, content and audio guides
+```
+
+Read more: [architecture](docs/architecture.md) · [editing the content](docs/content.md) · [Hebrew recordings](docs/audio.md)
 
 ## Run it locally
 
-You need Python 3 to serve the site.
+You need Python 3 to serve the site, and Node.js 20 or later for the tests.
 
 ```bash
 git clone https://github.com/Yara-hneif/agoranai-exam-trainer.git
 cd agoranai-exam-trainer
-python3 -m http.server 8000        # http://localhost:8000
+npm start                          # http://localhost:8000
+
+npm install
+npx playwright install chromium    # once, for the browser tests
+npm test
 ```
+
+After changing an app file, run `npm run stamp` so installed apps receive the update.
 
 ## Accuracy
 
@@ -64,6 +83,6 @@ This is a study aid, not an official reference. Answers were checked against the
 
 ## Credits
 
-- **Hebrew voice:** computer-generated with [BlueTTS](https://github.com/maxmelichov/BlueTTS), from a [LibriTTS-R](https://www.openslr.org/141/) speaker (CC BY 4.0). Full licences are in [audio/README.md](audio/README.md).
+- **Hebrew voice:** computer-generated with [BlueTTS](https://github.com/maxmelichov/BlueTTS), from a [LibriTTS-R](https://www.openslr.org/141/) speaker (CC BY 4.0). Full licences are in [docs/audio.md](docs/audio.md).
 - **Font:** [Rubik](https://github.com/googlefonts/rubik), SIL Open Font License 1.1.
 - **Styles:** [Tailwind CSS](https://tailwindcss.com/), MIT.

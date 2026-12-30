@@ -1,0 +1,20 @@
+{
+  "name": "agoranai-exam-trainer",
+  "version": "1.0.0",
+  "description": "Hebrew and Arabic exam trainer for Israeli tower crane operators",
+  "private": true,
+  "type": "module",
+  "homepage": "https://yara-hneif.github.io/agoranai-exam-trainer/",
+  "repository": "github:Yara-hneif/agoranai-exam-trainer",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "stamp": "node tools/stamp-version.mjs",
+    "test": "npm run test:content && npm run test:e2e",
+    "test:content": "node tools/stamp-version.mjs --check && node --test tests/content.test.mjs",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
