@@ -78,6 +78,8 @@ summary>.block[lang=he]{display:inline}.hsub{display:block;font-size:.85em;font-
 .luv{color:var(--rose);font-size:.98rem;font-weight:500;line-height:1.5}.luv.line{margin-top:1rem;text-align:center}.luvcard{border-inline-start:4px solid var(--rose);background:var(--pan);border-radius:12px;padding:.9rem 1rem;margin-bottom:1.25rem}.luvcard b{display:block;font-size:1.15rem;margin-bottom:.25rem}.luvcard .chip{margin-top:.6rem}
 :root{--rose:#ff9db4}[data-theme=light]{--rose:#a81f4b}.pic .heart{fill:#ff6f91}.pic .heart+text{fill:#2a0610}.pic.hot .heart{fill:var(--bd)}
 #letter{position:fixed;inset:0;z-index:80;overflow:auto;background:var(--bg);display:grid;place-items:center;padding:1.5rem}#letter[hidden]{display:none}#letter>div{max-width:30rem;width:100%}#letter h1{font-size:1.7rem;font-weight:800;line-height:1.35;margin:1rem 0}#letter p{white-space:pre-line;font-size:1.1rem;line-height:1.8;margin-bottom:.8rem}
+#pop{position:fixed;inset-inline:0;bottom:0;z-index:55;pointer-events:none;min-height:calc(3.9rem + env(safe-area-inset-bottom));padding:.5rem 1rem calc(.5rem + env(safe-area-inset-bottom));display:grid;place-items:center;text-align:center;background:var(--rose);color:#2a0610;font-weight:600;font-size:.95rem;line-height:1.45;border-radius:14px 14px 0 0;animation:pop .35s ease-out}#pop[hidden]{display:none}[data-theme=light] #pop{color:#fff}@keyframes pop{from{transform:translateY(100%)}}@media(prefers-reduced-motion:reduce){#pop{animation:none}}
+.gift{display:block;width:100%;margin:.75rem 0;padding:.8rem 1rem;border:2px dashed var(--rose);border-radius:12px;color:var(--rose);font-weight:700;text-align:center;white-space:pre-line}.luvcard details{border-top:1px solid var(--line);margin-top:.7rem;padding-top:.6rem}.luvcard summary{cursor:pointer;font-weight:600;min-height:2.2rem}.luvcard details details{margin-top:.3rem}.luvcard details p{padding:.3rem 0;line-height:1.7}
 .fly{position:fixed;bottom:15%;z-index:70;font-size:1.8rem;pointer-events:none;opacity:0;animation:fly 1.8s ease-out}@keyframes fly{15%{opacity:1}to{transform:translateY(-60vh) rotate(20deg);opacity:0}}@media(prefers-reduced-motion:reduce){.fly{display:none}}
 .hear::before{content:"🔊 "}.hear.on{background:var(--amb);color:var(--on);box-shadow:none}.hear.on::before{content:"⏹ "}
 #voice{position:fixed;inset-inline:.6rem;top:calc(.6rem + env(safe-area-inset-top));z-index:60;background:var(--pan);border:2px solid var(--amb);border-radius:12px;padding:.9rem 1rem;max-width:36rem;margin:auto;box-shadow:0 10px 30px #0006}#voice[hidden]{display:none}
@@ -102,6 +104,7 @@ summary>.block[lang=he]{display:inline}.hsub{display:block;font-size:.85em;font-
 <header class="top"><div class="wrap flex flex-wrap items-center justify-between gap-x-4 py-2"><div><b class="text-lg" lang="he">מבחן עגורנאי צריח</b><div class="text-sm" id="sub">امتحان مشغّل الرافعة البرجية</div><div id="days" class="text-sm dim"></div></div><div class="flex items-center gap-3"><div id="stats"></div><button id="luvbtn" data-act="luvoff" class="w-11" hidden></button><button id="theme" data-act="theme" class="w-11" aria-label="تبديل الوضع الفاتح والداكن"></button></div></div></header>
 <main id="app" class="wrap pt-5"></main>
 <div id="voice" role="status" hidden></div>
+<div id="pop" class="keep" lang="ar" role="status" hidden></div>
 <div id="letter" role="dialog" aria-modal="true" hidden></div>
 <nav class="tabs" aria-label="أوضاع اللعب"><div class="wrap flex" style="padding-inline:0">
 <button data-tab="plan"><span>🎯</span>خطتي</button>
@@ -1915,7 +1918,7 @@ function answer(i, self) {
   const id = M.id, ok = self !== undefined ? self : i >= 0 && !!M.opts[i].ok;
   M.pick = i; M.ok = ok; M.phase = "fb"; M.msg = "";
   if (!(id in M.first)) M.first[id] = ok;
-  record(id, ok);
+  const isNew = !S.seen[id]; M.gift = null; popOff(); record(id, ok);
   if (M.mode === "press") {
     if (ok) { M.run++; S.streak++; S.best = Math.max(S.best, S.streak); S.xp += 15; M.gained += 15; if (id in S.vault && ++S.vault[id] >= 2) delete S.vault[id]; S.press = Math.max(S.press, M.run); save(); header(); return nextQ(); }
     S.streak = 0; S.vault[id] = 0; M.msg = --M.lives ? `بقيت ${M.lives === 1 ? "فرصة واحدة" : "فرصتان"}` : "انتهت الفرص"; if (!M.lives) M.queue = [];
@@ -1929,7 +1932,7 @@ function answer(i, self) {
     const g = 10 + (timed() ? Math.ceil(M.left / 3) : 0) + Math.min(S.streak, 10); S.xp += g; M.gained += g; M.msg = `+${g} XP`;
     if (id in S.vault) { if (++S.vault[id] >= 2) { delete S.vault[id]; M.freed++; M.msg += "، خرج من الخزنة 🔓"; } else M.msg += "، بقيت إجابة صحيحة واحدة في جولة قادمة ليخرج من الخزنة"; }
   } else { S.streak = 0; S.vault[id] = 0; M.msg = again() ? "دخل خزنة الأخطاء. سيعود مرة واحدة لاحقاً في هذه الجولة" : resting(id) ? "أخطأت فيه 3 مرات اليوم، فسيرتاح حتى الغد. اقرأ الجواب واسمعه الآن بهدوء" : "بقي في خزنة الأخطاء. سيعود في جولة قادمة"; }
-  save(); header(); render(); if (ok && S.streak && S.streak % 5 === 0) hearts();
+  packAfter(ok, isNew); save(); header(); render(); if (ok && S.streak && S.streak % 5 === 0) hearts();
   const f = $("#fb"); if (f) { f.focus({ preventScroll: true }); f.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
 }
 function vMarathon() {
@@ -1971,7 +1974,7 @@ function vMarathon() {
   <div class="flex justify-between items-center mt-2 mb-2"><span class="tag"><span lang="he">שאלת מבחן</span> <span class="aronly">سؤال امتحان</span></span><button class="chip aronly" data-act="ar" aria-pressed="${S.tr}">${S.tr ? "إخفاء العربية" : "شرح بالعربية"}</button></div>
   ${!fb && M.phase === "ask" && !M.pause ? timed() ? `<button class="chip mb-3" data-act="pause">⏸ إيقاف المؤقت</button>` : !M.mock && M.mode !== "oral" ? `<button class="chip mb-3" data-act="timer">⏱ تشغيل المؤقت</button>` : "" : ""}${M.help && M.phase === "ask" ? helpHtml() : M.pause ? holdHtml() : ""}${M.pause && M.mode === "press" ? "" : `
   <h1 class="q" lang="he">${fmt(q.q_he)}</h1>${S.tr ? `<p class="qar">${fmt(q.q_ar)}</p>` : ""}${fb ? "" : plainHtml(M.id)}<div class="flex flex-wrap gap-2 mb-3">${hear("q" + M.id, "اسمع السؤال")}${M.opts && !fb ? hear("c" + M.id, "مع الخيارات") : ""}${M.phase === "ask" && M.mode !== "press" && !M.help ? `<button class="chip" data-act="unclear">❓ لم أفهم السؤال</button>` : ""}</div>${body}`}
-  ${fb ? `<div id="fb" tabindex="-1" role="status" class="fb ${M.ok ? "good" : "bad"}"><h2>${M.ok ? "صحيح" : M.pick === -1 && M.opts ? "انتهى الوقت" : "خطأ"}</h2><p class="dim">${M.msg}</p>${luv(!M.ok ? "wrong" : /🔓/.test(M.msg) ? "free" : S.streak && S.streak % 5 === 0 ? "streak" : "right", M.id + "." + M.queue.length, "mt-2")}${M.mode === "twins" ? twinTable(M.id) : ""}${answerHtml(q)}</div><div class="stick"><button class="btn big" data-act="next">${M.queue.length ? "السؤال التالي" : "عرض النتيجة"}</button></div>` : ""}`;
+  ${fb ? `<div id="fb" tabindex="-1" role="status" class="fb ${M.ok ? "good" : "bad"}"><h2>${M.ok ? "صحيح" : M.pick === -1 && M.opts ? "انتهى الوقت" : "خطأ"}</h2><p class="dim">${M.msg}</p>${luv(!M.ok ? "wrong" : /🔓/.test(M.msg) ? "free" : S.streak && S.streak % 5 === 0 ? "streak" : "right", M.id + "." + M.queue.length, "mt-2")}${giftHtml()}${M.mode === "twins" ? twinTable(M.id) : ""}${answerHtml(q)}</div><div class="stick"><button class="btn big" data-act="next">${M.queue.length ? "السؤال التالي" : "عرض النتيجة"}</button></div>` : ""}`;
 }
 
 /* ═══ 📝 الامتحان التجريبي ═══ */
@@ -2082,10 +2085,10 @@ const unclearHtml = () => { const n = Object.keys(S.unclear).length; return n ? 
 
 /* ═══ 🔐 حزمة رسائل اختيارية ═══
    pack.bin ملف رسائل مشفّر (AES-GCM). لا يفتحه إلا رابط خاص ينتهي بـ #g=المفتاح، والمفتاح ليس في المستودع. بدونه يعمل التطبيق كالمعتاد.
-   PS محفوظ منفصلاً عن التقدم، فلا يدخل في النسخة الاحتياطية: k المفتاح، p الملف المشفّر للعمل دون إنترنت، off إخفاء، open رسالة البداية فُتحت، n آخر الرسائل التي ظهرت. */
+   PS محفوظ منفصلاً عن التقدم، فلا يدخل في النسخة الاحتياطية: k المفتاح، p الملف المشفّر للعمل دون إنترنت، off إخفاء، open رسالة البداية فُتحت، n آخر الرسائل التي ظهرت، c القسائم المفتوحة، r إجابات صحيحة منذ آخر هدية، at آخر استعمال. */
 const PACK_KEY = "agoran-exam-pack", slot = {};
-let P = null, PS = { k: "", p: "", off: false, open: false, n: {} };
-try { const o = JSON.parse(localStorage.getItem(PACK_KEY) || "{}"); PS = { k: String(o.k || ""), p: String(o.p || ""), off: o.off === true, open: o.open === true, n: o.n && typeof o.n === "object" ? o.n : {} }; } catch (e) {}
+let P = null, PS = { k: "", p: "", off: false, open: false, n: {}, c: [], r: 0, at: 0 };
+try { const o = JSON.parse(localStorage.getItem(PACK_KEY) || "{}"); PS = { k: String(o.k || ""), p: String(o.p || ""), off: o.off === true, open: o.open === true, n: o.n && typeof o.n === "object" ? o.n : {}, c: Array.isArray(o.c) ? o.c.map(String) : [], r: +o.r || 0, at: +o.at || 0 }; } catch (e) {}
 const packSave = () => { try { localStorage.setItem(PACK_KEY, JSON.stringify(PS)); } catch (e) {} };
 function packOn() { return !!P && !PS.off; }
 async function unseal(k, b64) {
@@ -2097,26 +2100,52 @@ async function packOpen(k) { // يجلب أحدث ملف ويفتحه. الخط�
   try {
     const x = await fetch("pack.bin"); if (!x.ok) return false;
     const b = btoa(Array.from(new Uint8Array(await x.arrayBuffer()), c => String.fromCharCode(c)).join("")), m = await unseal(k, b);
-    if (k !== PS.k) { PS.open = false; PS.off = false; PS.n = {}; } P = m; PS.k = k; PS.p = b; packSave(); return true;
+    if (k !== PS.k) { PS.open = false; PS.off = false; PS.n = {}; PS.c = []; } P = m; PS.k = k; PS.p = b; packSave(); return true;
   } catch (e) { return false; }
 }
 async function packStart() {
   const k = location.hash.match(/^#g=([\w-]+)$/)?.[1]; if (k) history.replaceState(null, "", location.pathname + location.search);
   if (PS.k && PS.p) try { P = await unseal(PS.k, PS.p); header(); if (!busy()) render(); } catch (e) {}
   if (k) { if (await packOpen(k)) { header(); if (!busy()) render(); } else if (!P) box("<p>لم يفتح الرابط الخاص. تأكد من الإنترنت وافتحه مرة أخرى.</p>"); } else if (PS.k) packOpen(PS.k);
-  if (P && !PS.open) packLetter();
+  if (P && !PS.open) packLetter(); else packBack();
 }
+const named = t => t.replaceAll("{n}", () => P.name?.[Math.random() * P.name.length | 0] || "");
 /* رسالة من مجموعة: لا تتكرر حتى يظهر معظم المجموعة، وتبقى ثابتة ما دام key نفسه */
 function pick1(cat, key) {
   const a = P[cat]; if (!a?.length) return ""; if (slot[cat]?.key === key) return slot[cat].t;
   const seen = (Array.isArray(PS.n[cat]) ? PS.n[cat] : []).slice(-Math.floor(a.length * .8)), free = a.map((_, i) => i).filter(i => !seen.includes(i)), i = free.length ? free[Math.random() * free.length | 0] : 0;
-  PS.n[cat] = [...seen, i]; packSave(); const t = a[i].replace("{n}", () => P.name?.[Math.random() * P.name.length | 0] || ""); slot[cat] = { key, t }; return t;
+  PS.n[cat] = [...seen, i]; packSave(); const t = named(a[i]); slot[cat] = { key, t }; return t;
 }
 const luv = (cat, key, c = "line") => { const t = packOn() && pick1(cat, key); return t ? `<p class="luv keep ${c}" lang="ar">${esc(t)}</p>` : ""; };
+/* المفاجآت: شريط قصير فوق أزرار التنقل، لا يغطي السؤال ولا يمنع اللمس، ولا يظهر في الامتحان التجريبي ووضع الضغط والمحاكاة الشفهية والنهائية */
+let popT = 0, badRun = 0, pops = 0;
+const calm = () => packOn() && !document.hidden && $("#letter").hidden && !["oral", "final"].includes(tab) && !(tab === "marathon" && busy() && (M.mock || M.mode === "press"));
+const popOff = () => { clearTimeout(popT); $("#pop").hidden = true; };
+function popText(t) { if (!t || !calm()) return false; const e = $("#pop"); popOff(); e.textContent = t; e.hidden = false; popT = setTimeout(popOff, 6500); return true; }
+const pop = cat => calm() && popText(pick1(cat, "p" + ++pops));
+function packBack() { const n = Date.now(); if (P && PS.at && n - PS.at > 4 * 36e5) pop("miss"); PS.at = n; if (P) packSave(); }
+/* بعد إجابة في جولة عادية: هدية نادرة، أو تهنئة بعدد الأسئلة، أو حضن بعد ثلاثة أخطاء متتالية */
+function packAfter(ok, isNew) {
+  M.gift = null; if (!packOn()) return; badRun = ok ? 0 : badRun + 1; if (badRun === 3) { badRun = 0; pop("hug"); }
+  const n = Object.keys(S.seen).length, m = isNew && P.mile?.[n]; if (m) { popText(named(m)); setTimeout(hearts, 50); }
+  if (!ok || !P.sur) return; PS.r++;
+  if (PS.r >= 14 || PS.r >= 6 && Math.random() < .2) { const left = (P.coupon || []).filter(c => !PS.c.includes(c)), c = left.length && Math.random() < .5; M.gift = { c, t: c ? left[Math.random() * left.length | 0] : pick1("sur", "s" + ++pops) }; PS.r = 0; } packSave();
+}
+const giftHtml = () => !M.gift || !packOn() ? "" : `<button class="gift keep" lang="ar" data-act="gift" ${M.gift.on ? "disabled" : ""}>${esc(M.gift.on ? (M.gift.c ? "🎟️ " : "") + M.gift.t : P.gift[0])}</button>`;
+/* التأخر في الجواب: ثلاث رسائل على الأكثر لكل سؤال. لا يُعدّ وقت التوقف ولا الاستماع ولا الخروج من التطبيق */
+const slow = { k: "", e: 0, n: 0, h: "" };
+function packTick() {
+  if (!calm()) return; const d = new Date(), h = d.toDateString() + d.getHours(); if (d.getHours() % 12 === 11 && d.getMinutes() === 11 && slow.h !== h) { slow.h = h; pop("eleven"); return; }
+  const run = tab === "marathon" && timed(), k = tab === "marathon" ? M.phase === "ask" && "m" + M.id + "." + M.queue.length : tab === "traps" ? T && T.i < T.deck.length && T.judged === null && "t" + T.p + T.i : tab === "sim" ? X && !X.intro && !X.done && X.i < X.steps.length && "s" + X.k + X.i : "";
+  if (!k) { slow.k = ""; return; } if (k !== slow.k) { slow.k = k; slow.e = slow.n = 0; }
+  if (talking || tab === "marathon" && (M.pause || M.help)) return;
+  slow.e++; const at = [run ? Math.min(45, Math.round(M.secs * .55)) : 40, 100, 200][slow.n]; if (slow.e >= at) { slow.n++; pop("slow" + slow.n); }
+}
+setInterval(packTick, 1000);
 const endLuv = x => luv(x >= .8 ? "endgood" : x >= .5 ? "endmid" : "endlow", "e" + S.xp, "my-3");
 function packCard(all, left) {
   if (!packOn()) return ""; const h = new Date().getHours(), k = dayNo(), g = h < 5 ? "night" : h < 12 ? "morning" : h < 17 ? "noon" : h < 22 ? "evening" : "night";
-  const cat = left < 0 ? "after" : left <= 2 ? "d" + left : all ? "alldone" : "day";   return `<section class="luvcard keep" lang="ar"><b>${esc(pick1(g, k))}</b><p>${esc(pick1(slot.more ? "day" : cat, k + "." + (slot.more || 0)))}</p><p class="luv">${esc(pick1("sig", k + "." + (slot.more || 0)))}</p><button class="chip" data-act="luvmore">${esc(P.more[0])}</button></section>`;
+  const cat = left < 0 ? "after" : left <= 2 ? "d" + left : all ? "alldone" : "day";   return `<section class="luvcard keep" lang="ar"><b>${esc(pick1(g, k))}</b><p>${esc(pick1(slot.more ? "day" : cat, k + "." + (slot.more || 0)))}</p><p class="luv">${esc(pick1("sig", k + "." + (slot.more || 0)))}</p><button class="chip" data-act="luvmore">${esc(P.more[0])}</button>${P.when ? `<details><summary>${esc(P.wht[0])}</summary>${P.when.map(([a, b]) => `<details><summary>${esc(a)}</summary><p>${esc(b.replaceAll("{n}", P.name[0]))}</p></details>`).join("")}</details>` : ""}${PS.c.length ? `<details><summary>${esc(P.cpt[0])} ${PS.c.length}/${P.coupon.length}</summary>${PS.c.map(c => `<p>🎟️ ${esc(c)}</p>`).join("")}</details>` : ""}</section>`;
 }
 function packHeader() {
   const b = $("#luvbtn"); b.hidden = !P; if (P) { b.textContent = PS.off ? "🤍" : "💛"; b.setAttribute("aria-label", PS.off ? P.show[0] : P.hide[0]); b.setAttribute("aria-pressed", !PS.off); }
@@ -2504,7 +2533,7 @@ const ACT = {
   night: () => go("night"), sheet: () => { query = ""; go("ref"); [...document.querySelectorAll("#results .h1")].at(-1)?.scrollIntoView(); }, saveaudio: () => saveAudio(), hear: (v, b) => b.classList.contains("on") ? hush() : say(voiceText(v), v), heard: v => { box(""); if (v === "1") { S.heard = true; save(); } else if (!v) { hush(); voiceHelp(); } }, talk: () => { S.talk = !S.talk; if (!S.talk) hush(); save(); render(); }, auto: () => { S.auto = !S.auto; save(); render(); }, topic: v => { stopTick(); M.phase = "start"; M.filter = v; go("marathon"); }, fix: () => { M.filter = "vault"; startRound(); },
   ics: () => download("crane-study-reminder.ics", "text/calendar", ics()), restore: () => $("#file").click(),
   backup: () => { download("crane-exam-progress.json", "application/json", JSON.stringify(S)); $("#msg").textContent = "حُفظت النسخة في ملفات التنزيل."; },
-  home: () => { hush(); if (M.plan && M.phase !== "start") { M.plan = false; return ACT.plan(); } stopTick(); M.sure = false; M.phase = "start"; render(); }, ar: () => { S.tr = !S.tr; save(); render(); },
+  home: () => { hush(); const early = M.phase === "ask" || M.phase === "fb" && M.queue.length; setTimeout(() => early && pop("quit"), 0); if (M.plan && M.phase !== "start") { M.plan = false; return ACT.plan(); } stopTick(); M.sure = false; M.phase = "start"; render(); }, ar: () => { S.tr = !S.tr; save(); render(); },
   pick: v => answer(+v), recall: () => { stopTick(); M.pause = ""; M.phase = "recall"; render(); if (S.talk) say(voiceText("f" + M.id), "f" + M.id, true); }, self: v => answer(-1, v === "1"), next: nextQ,
   reset: () => { M.sure = !M.sure; if (!M.sure) { const k = { theme: S.theme, tr: S.tr, timer: S.timer, secs: S.secs, exam: S.exam, skin: S.skin, skinAsk: S.skinAsk, talk: S.talk, auto: S.auto, heard: S.heard, lang: S.lang }; S = { ...fresh(), ...k }; save(); header(); render(); } },
   pat: v => { dealTraps(v); render(); }, judge: v => { hush(); didDecision(); const t = T.deck[T.i]; T.judged = v; T.right = t.lie === null || (v === "1") === t.lie; if (T.right) { T.ok++; if (t.lie !== null) S.xp += 5; } save(); header(); render(); },
@@ -2515,12 +2544,14 @@ const ACT = {
   cover: () => { cover = !cover; render(); }, peek: (v, el) => el.classList.remove("cov"),
   lang: v => { if (S.lang !== v) { S.lang = v; save(); location.reload(); } },
   skin: v => { S.skin = v; S.skinAsk = false; save(); header(); render(); },
-  luvoff: () => { PS.off = !PS.off; packSave(); header(); render(); }, luvmore: () => { slot.more = (slot.more || 0) + 1; render(); }, letterok: () => { $("#letter").hidden = true; PS.open = true; packSave(); render(); hearts(); },
-  theme: () => { S.theme = S.theme === "dark" ? "light" : "dark"; save(); header(); }
+  gift: () => { M.gift.on = true; if (M.gift.c) PS.c.push(M.gift.t); packSave(); render(); hearts(); $("#fb")?.scrollIntoView({ block: "nearest" }); },
+  luvoff: () => { PS.off = !PS.off; popOff(); packSave(); header(); render(); }, luvmore: () => { slot.more = (slot.more || 0) + 1; render(); }, letterok: () => { $("#letter").hidden = true; PS.open = true; packSave(); render(); hearts(); },
+  theme: () => { S.theme = S.theme === "dark" ? "light" : "dark"; save(); header(); pop(S.theme); }
 };
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-tab]"); if (t) { box(""); M.sure = false; note = ""; go(t.dataset.tab); return; }
   if (!e.target.closest("#voice")) box("");
+  if (e.target.closest("svg.pic, header b")) pop("tap");
   const b = e.target.closest("[data-act]"); if (b && !b.disabled) { if (b.dataset.act !== "reset") M.sure = false; ACT[b.dataset.act](b.dataset.v, b); }
 });
 document.addEventListener("change", e => {
@@ -2535,9 +2566,10 @@ document.addEventListener("change", e => {
     n.lang = S.lang; S = n; note = "استُرجع التقدم من النسخة."; save(); header(); render();
   }).catch(() => { $("#msg").textContent = "تعذّرت قراءة الملف. اختر ملف crane-exam-progress.json الذي حفظته من هنا."; });
 });
-document.addEventListener("input", e => { if (e.target.id === "find") { query = e.target.value; $("#results").innerHTML = refBody(); return; } if (e.target.id === "mw") mo.w = +e.target.value; else if (e.target.id === "mr") mo.r = +e.target.value; else return; $("#mo").innerHTML = momentRead(); });
+document.addEventListener("input", e => { if (e.target.id === "find") { query = e.target.value; $("#results").innerHTML = refBody(); if (packOn() && query.trim().length > 2) { if (/يارا|يارت|روشت|بحبك|yara|יארה|יערה/i.test(query)) pop("find"); else if (!search(query).length) { clearTimeout(slow.f); slow.f = setTimeout(() => tab === "ref" && query.trim() && !search(query).length && pop("nofind"), 1500); } } return; } if (e.target.id === "mw") mo.w = +e.target.value; else if (e.target.id === "mr") mo.r = +e.target.value; else return; $("#mo").innerHTML = momentRead(); });
 document.addEventListener("keydown", e => { if (tab !== "marathon" || M.phase !== "ask" || !M.opts || e.ctrlKey || e.metaKey) return; const i = +e.key - 1; if (i >= 0 && i < M.opts.length) answer(i); });
-document.addEventListener("visibilitychange", () => { if (document.hidden) { hush(); if (tab === "marathon") hold("away"); } if (!document.hidden) { header(); if (tab === "plan" && S.day?.k !== dayNo()) render(); } }); // عدد الأيام الباقية بعد منتصف الليل
+const pageTitle = document.title;
+document.addEventListener("visibilitychange", () => { if (document.hidden) { PS.at = Date.now(); if (P) packSave(); if (packOn()) document.title = pick1("tab", "t" + ++pops) || pageTitle; } else { document.title = pageTitle; packBack(); } if (document.hidden) { hush(); if (tab === "marathon") hold("away"); } if (!document.hidden) { header(); if (tab === "plan" && S.day?.k !== dayNo()) render(); } }); // عدد الأيام الباقية بعد منتصف الليل
 if ("speechSynthesis" in window) speechSynthesis.getVoices(); // بعض المتصفحات تحمّل الأصوات متأخرة
 localize(document.body); header(); render();
 packStart(); addEventListener("hashchange", packStart);
