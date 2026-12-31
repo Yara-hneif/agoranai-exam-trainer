@@ -725,7 +725,7 @@ const HE = {
  "رمز خاص": "קוד מיוחד",
  "إذا وصلك رابط أو رمز خاص، فالصقه هنا": "קיבלתם קישור או קוד מיוחד? הדביקו אותו כאן",
  "الرمز غير صحيح، أو لا يوجد إنترنت. تأكد منه وجرّب من جديد": "הקוד שגוי או שאין אינטרנט. בדקו ונסו שוב",
- "لم يفتح الرابط الخاص. تأكد من الإنترنت وافتحه مرة أخرى": "הקישור המיוחד לא נפתח. בדקו את האינטרנט ופתחו אותו שוב",
+ "لم يفتح الرابط الخاص. تأكد من الإنترنت ومن أنك نسخت الرابط كاملاً، ثم افتحه مرة أخرى": "הקישור המיוחד לא נפתח. בדקו את האינטרנט ושהעתקתם את כל הקישור, ופתחו אותו שוב",
  "امتحان مشغّل الرافعة البرجية": "מבחן למפעילי עגורן צריח",
  "تبديل الوضع الفاتح والداكن": "מעבר בין מצב בהיר לכהה",
  "أوضاع اللعب": "אזורי האפליקציה",
@@ -2085,12 +2085,14 @@ const unclearHtml = () => { const n = Object.keys(S.unclear).length; return n ? 
 
 /* ═══ 🔐 حزمة رسائل اختيارية ═══
    pack.bin ملف رسائل مشفّر (AES-GCM). لا يفتحه إلا رابط خاص ينتهي بـ #g=المفتاح، والمفتاح ليس في المستودع. بدونه يعمل التطبيق كالمعتاد.
-   PS محفوظ منفصلاً عن التقدم، فلا يدخل في النسخة الاحتياطية: k المفتاح، p الملف المشفّر للعمل دون إنترنت، off إخفاء، open رسالة البداية فُتحت، n آخر الرسائل التي ظهرت، c القسائم المفتوحة، r إجابات صحيحة منذ آخر هدية، at آخر استعمال. */
+   PS محفوظ منفصلاً عن التقدم، فلا يدخل في النسخة الاحتياطية: k المفتاح، p الملف المشفّر للعمل دون إنترنت، off وقت الإخفاء، وتعود الرسائل بعد ساعة أو عند فتح الرابط الخاص، open رسالة البداية فُتحت، n آخر الرسائل التي ظهرت، c القسائم المفتوحة، r إجابات صحيحة منذ آخر هدية، at آخر استعمال. */
 const PACK_KEY = "agoran-exam-pack", slot = {};
-let P = null, PS = { k: "", p: "", off: false, open: false, n: {}, c: [], r: 0, at: 0 };
-try { const o = JSON.parse(localStorage.getItem(PACK_KEY) || "{}"); PS = { k: String(o.k || ""), p: String(o.p || ""), off: o.off === true, open: o.open === true, n: o.n && typeof o.n === "object" ? o.n : {}, c: Array.isArray(o.c) ? o.c.map(String) : [], r: +o.r || 0, at: +o.at || 0 }; } catch (e) {}
+let P = null, PS = { k: "", p: "", off: 0, open: false, n: {}, c: [], r: 0, at: 0 };
+try { const o = JSON.parse(localStorage.getItem(PACK_KEY) || "{}"); PS = { k: String(o.k || ""), p: String(o.p || ""), off: +o.off > 1 ? +o.off : 0, open: o.open === true, n: o.n && typeof o.n === "object" ? o.n : {}, c: Array.isArray(o.c) ? o.c.map(String) : [], r: +o.r || 0, at: +o.at || 0 }; } catch (e) {}
 const packSave = () => { try { localStorage.setItem(PACK_KEY, JSON.stringify(PS)); } catch (e) {} };
+const HIDE = 36e5;
 function packOn() { return !!P && !PS.off; }
+const packShow = () => { if (PS.off && Date.now() - PS.off > HIDE) { PS.off = 0; packSave(); if (P) { header(); if (!busy()) render(); } } };
 async function unseal(k, b64) {
   const raw = Uint8Array.from(atob(k.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)), d = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
   const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
@@ -2100,13 +2102,14 @@ async function packOpen(k) { // يجلب أحدث ملف ويفتحه. الخط�
   try {
     const x = await fetch("pack.bin"); if (!x.ok) return false;
     const b = btoa(Array.from(new Uint8Array(await x.arrayBuffer()), c => String.fromCharCode(c)).join("")), m = await unseal(k, b);
-    if (k !== PS.k) { PS.open = false; PS.off = false; PS.n = {}; PS.c = []; } P = m; PS.k = k; PS.p = b; packSave(); return true;
+    if (k !== PS.k) { PS.open = false; PS.off = 0; PS.n = {}; PS.c = []; } P = m; PS.k = k; PS.p = b; packSave(); navigator.storage?.persist?.().catch(() => {}); return true;
   } catch (e) { return false; }
 }
+const linkKey = t => { try { t = decodeURIComponent(t); } catch (e) {} return t.match(/#g=\s*([\w-]{22})/)?.[1] || ""; }; // يقبل رابطاً لصقت به زيادة
 async function packStart() {
-  const k = location.hash.match(/^#g=([\w-]+)$/)?.[1]; if (k) history.replaceState(null, "", location.pathname + location.search);
+  const g = /^#g\b/.test(location.hash), k = g && linkKey(location.hash); if (g) { history.replaceState(null, "", location.pathname + location.search); PS.off = 0; packSave(); } else packShow();
   if (PS.k && PS.p) try { P = await unseal(PS.k, PS.p); header(); if (!busy()) render(); } catch (e) {}
-  if (k) { if (await packOpen(k)) { header(); if (!busy()) render(); } else if (!P) box("<p>لم يفتح الرابط الخاص. تأكد من الإنترنت وافتحه مرة أخرى.</p>"); } else if (PS.k) packOpen(PS.k);
+  if (g) { if (k && await packOpen(k)) { header(); if (!busy()) render(); } else if (!P) box("<p>لم يفتح الرابط الخاص. تأكد من الإنترنت ومن أنك نسخت الرابط كاملاً، ثم افتحه مرة أخرى.</p>"); } else if (PS.k) packOpen(PS.k);
   if (P && !PS.open) packLetter(); else packBack();
 }
 const named = t => t.replaceAll("{n}", () => P.name?.[Math.random() * P.name.length | 0] || "");
@@ -2135,7 +2138,7 @@ const giftHtml = () => !M.gift || !packOn() ? "" : `<button class="gift keep" la
 /* التأخر في الجواب: ثلاث رسائل على الأكثر لكل سؤال. لا يُعدّ وقت التوقف ولا الاستماع ولا الخروج من التطبيق */
 const slow = { k: "", e: 0, n: 0, h: "" };
 function packTick() {
-  if (!calm()) return; const d = new Date(), h = d.toDateString() + d.getHours(); if (d.getHours() % 12 === 11 && d.getMinutes() === 11 && slow.h !== h) { slow.h = h; pop("eleven"); return; }
+  packShow(); if (!calm()) return; const d = new Date(), h = d.toDateString() + d.getHours(); if (d.getHours() % 12 === 11 && d.getMinutes() === 11 && slow.h !== h) { slow.h = h; pop("eleven"); return; }
   const run = tab === "marathon" && timed(), k = tab === "marathon" ? M.phase === "ask" && "m" + M.id + "." + M.queue.length : tab === "traps" ? T && T.i < T.deck.length && T.judged === null && "t" + T.p + T.i : tab === "sim" ? X && !X.intro && !X.done && X.i < X.steps.length && "s" + X.k + X.i : "";
   if (!k) { slow.k = ""; return; } if (k !== slow.k) { slow.k = k; slow.e = slow.n = 0; }
   if (talking || tab === "marathon" && (M.pause || M.help)) return;
@@ -2545,7 +2548,7 @@ const ACT = {
   lang: v => { if (S.lang !== v) { S.lang = v; save(); location.reload(); } },
   skin: v => { S.skin = v; S.skinAsk = false; save(); header(); render(); },
   gift: () => { M.gift.on = true; if (M.gift.c) PS.c.push(M.gift.t); packSave(); render(); hearts(); $("#fb")?.scrollIntoView({ block: "nearest" }); },
-  luvoff: () => { PS.off = !PS.off; popOff(); packSave(); header(); render(); }, luvmore: () => { slot.more = (slot.more || 0) + 1; render(); }, letterok: () => { $("#letter").hidden = true; PS.open = true; packSave(); render(); hearts(); },
+  luvoff: () => { PS.off = PS.off ? 0 : Date.now(); popOff(); packSave(); header(); render(); if (PS.off) { const e = $("#pop"); e.textContent = S.lang ? "הוסתר. נגיעה ב־🤍 מחזירה, או לבד אחרי שעה" : "تم الإخفاء. المس 🤍 للإرجاع، أو يعود وحده بعد ساعة"; e.hidden = false; popT = setTimeout(popOff, 5000); } }, luvmore: () => { slot.more = (slot.more || 0) + 1; render(); }, letterok: () => { $("#letter").hidden = true; PS.open = true; packSave(); render(); hearts(); },
   theme: () => { S.theme = S.theme === "dark" ? "light" : "dark"; save(); header(); pop(S.theme); }
 };
 document.addEventListener("click", e => {
@@ -2558,7 +2561,7 @@ document.addEventListener("change", e => {
   if (e.target.dataset.fp) { const i = +e.target.dataset.fp; e.target.checked ? F.on.add(i) : F.on.delete(i); $("#cnt").textContent = F.on.size; return; }
   if (e.target.dataset.pt) { const i = +e.target.dataset.pt; e.target.checked ? O.on.add(i) : O.on.delete(i); $("#cnt").textContent = O.on.size; return; }
   if (e.target.id === "exam" && e.target.value) { S.exam = e.target.value; today(true); save(); header(); render(); }
-  if (e.target.id === "packkey" && e.target.value.trim()) { const v = e.target.value.trim(); packOpen(v.match(/#g=([\w-]+)/)?.[1] || v).then(ok => { if (ok) { header(); render(); packLetter(); scrollTo(0, 0); } else $("#packmsg").textContent = "الرمز غير صحيح، أو لا يوجد إنترنت. تأكد منه وجرّب من جديد."; }); return; }
+  if (e.target.id === "packkey" && e.target.value.trim()) { const v = e.target.value.trim(); packOpen(linkKey(v) || v).then(ok => { if (ok) { header(); render(); packLetter(); scrollTo(0, 0); } else $("#packmsg").textContent = "الرمز غير صحيح، أو لا يوجد إنترنت. تأكد منه وجرّب من جديد."; }); return; }
   if (e.target.id === "file" && e.target.files[0]) e.target.files[0].text().then(t => {
     const o = JSON.parse(t); if (!o || typeof o.seen !== "object" || !o.seen) throw 0;
     const n = clean(o), old = Object.keys(S.seen).length, now = Object.keys(n.seen).length;
@@ -2569,7 +2572,7 @@ document.addEventListener("change", e => {
 document.addEventListener("input", e => { if (e.target.id === "find") { query = e.target.value; $("#results").innerHTML = refBody(); if (packOn() && query.trim().length > 2) { if (/يارا|يارت|روشت|بحبك|yara|יארה|יערה/i.test(query)) pop("find"); else if (!search(query).length) { clearTimeout(slow.f); slow.f = setTimeout(() => tab === "ref" && query.trim() && !search(query).length && pop("nofind"), 1500); } } return; } if (e.target.id === "mw") mo.w = +e.target.value; else if (e.target.id === "mr") mo.r = +e.target.value; else return; $("#mo").innerHTML = momentRead(); });
 document.addEventListener("keydown", e => { if (tab !== "marathon" || M.phase !== "ask" || !M.opts || e.ctrlKey || e.metaKey) return; const i = +e.key - 1; if (i >= 0 && i < M.opts.length) answer(i); });
 const pageTitle = document.title;
-document.addEventListener("visibilitychange", () => { if (document.hidden) { PS.at = Date.now(); if (P) packSave(); if (packOn()) document.title = pick1("tab", "t" + ++pops) || pageTitle; } else { document.title = pageTitle; packBack(); } if (document.hidden) { hush(); if (tab === "marathon") hold("away"); } if (!document.hidden) { header(); if (tab === "plan" && S.day?.k !== dayNo()) render(); } }); // عدد الأيام الباقية بعد منتصف الليل
+document.addEventListener("visibilitychange", () => { if (document.hidden) { PS.at = Date.now(); if (P) packSave(); if (packOn()) document.title = pick1("tab", "t" + ++pops) || pageTitle; } else { document.title = pageTitle; packShow(); packBack(); } if (document.hidden) { hush(); if (tab === "marathon") hold("away"); } if (!document.hidden) { header(); if (tab === "plan" && S.day?.k !== dayNo()) render(); } }); // عدد الأيام الباقية بعد منتصف الليل
 if ("speechSynthesis" in window) speechSynthesis.getVoices(); // بعض المتصفحات تحمّل الأصوات متأخرة
 localize(document.body); header(); render();
 packStart(); addEventListener("hashchange", packStart);
